@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: wowgaim-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wowgaim
+      POSTGRES_USER: wowgaim
+      POSTGRES_PASSWORD: wowgaim_local_only
+    ports:
+      - "5433:5432"
+    volumes:
+      - wowgaim_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wowgaim -d wowgaim"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  wowgaim_postgres_data:
