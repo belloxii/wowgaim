@@ -1,15 +1,17 @@
+import Link from "next/link";
+
 const categories = ["Football","Music","Nollywood","Tech","Brain Games","Campus"];
 export default function HomePage() {
   return <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 py-5 sm:px-8">
-    <header className="flex items-center justify-between border-b border-line pb-5"><a href="/" className="rounded-lg text-xl font-black tracking-tight">WOWgAIm<span className="text-lime">.</span></a>
+    <header className="flex items-center justify-between border-b border-line pb-5"><Link href="/" className="rounded-lg text-xl font-black tracking-tight">WOWgAIm<span className="text-lime">.</span></Link>
       <nav className="hidden items-center gap-7 text-sm text-muted md:flex" aria-label="Main navigation"><a className="hover:text-white" href="#discover">Discover</a><a className="hover:text-white" href="#how-it-works">How it works</a></nav>
-      <div className="flex items-center gap-2"><a href="/login" className="rounded-full border border-line px-4 py-2 text-sm font-semibold hover:border-lime/60">Sign in</a><a href="/register" className="rounded-full bg-lime px-4 py-2 text-sm font-bold text-ink hover:bg-white">Get started</a></div>
+      <div className="flex items-center gap-2"><Link href="/login" className="rounded-full border border-line px-4 py-2 text-sm font-semibold hover:border-lime/60">Sign in</Link><Link href="/register" className="rounded-full bg-lime px-4 py-2 text-sm font-bold text-ink hover:bg-white">Get started</Link></div>
     </header>
     <section className="grid flex-1 items-center gap-12 py-20 md:grid-cols-[1.15fr_0.85fr] md:py-28"><div>
       <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-lime/20 bg-lime/5 px-3 py-1.5 text-xs font-semibold tracking-wide text-lime"><span className="h-2 w-2 rounded-full bg-lime shadow-glow"/>WHERE GAMES BECOME SOCIAL</div>
       <h1 className="max-w-3xl text-5xl font-black leading-[1.04] tracking-tight sm:text-6xl lg:text-7xl">Create. Play.<span className="block text-lime">Compete.</span></h1>
       <p className="mt-7 max-w-xl text-lg leading-8 text-muted">Turn your ideas into games, challenge your people and climb the leaderboard. Every game is a chance to connect.</p>
-      <div className="mt-9 flex flex-wrap gap-3"><a href="/register" className="rounded-full bg-lime px-6 py-3.5 font-bold text-ink transition hover:-translate-y-0.5 hover:bg-white">Create your account <span aria-hidden="true">↗</span></a><a href="/login" className="rounded-full border border-line px-6 py-3.5 font-semibold hover:border-lime/60">I already have an account</a></div>
+      <div className="mt-9 flex flex-wrap gap-3"><Link href="/register" className="rounded-full bg-lime px-6 py-3.5 font-bold text-ink transition hover:-translate-y-0.5 hover:bg-white">Create your account <span aria-hidden="true">↗</span></Link><Link href="/login" className="rounded-full border border-line px-6 py-3.5 font-semibold hover:border-lime/60">I already have an account</Link></div>
       <p className="mt-5 text-xs text-muted">Build a challenge. Share a link or QR. See who comes out on top.</p>
     </div>
     <div className="surface relative overflow-hidden p-5 shadow-glow sm:p-7"><div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-lime/10 blur-3xl"/><div className="relative flex items-center justify-between"><span className="text-sm font-semibold">Your next challenge</span><span className="rounded-full border border-lime/20 bg-lime/10 px-3 py-1 text-xs text-lime">READY TO PLAY</span></div>
