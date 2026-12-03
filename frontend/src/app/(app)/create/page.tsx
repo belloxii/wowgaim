@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 
 type Format = "QUIZ" | "QUICK_FIRE" | "IMAGE_CHALLENGE" | "EMOJI_GUESS";
@@ -40,10 +40,17 @@ export default function CreateGamePage() {
   const [published, setPublished] = useState<Game | null>(null);
   const durations = useMemo(() => allocate(questionCount, duration), [questionCount, duration]);
 
-  const loadGames = useCallback(async () => {
-    try { setGames(await request<Game[]>("/games/mine")); } catch { /* handled by request/auth shell */ }
+  useEffect(() => {
+    let active = true;
+    const loadGames = async () => {
+      try {
+        const result = await request<Game[]>("/games/mine");
+        if (active) setGames(result);
+      } catch { /* handled by request/auth shell */ }
+    };
+    void loadGames();
+    return () => { active = false; };
   }, [request]);
-  useEffect(() => { void loadGames(); }, [loadGames]);
 
   const reset = () => {
     setGameId(null); setStep(0); setTitle(""); setDescription(""); setCategory("Trivia");
