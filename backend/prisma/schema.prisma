@@ -19,6 +19,10 @@ enum GameStatus {
   DRAFT
   PUBLISHED
 }
+enum GameSessionStatus {
+  ACTIVE
+  COMPLETED
+}
 model User {
   id           String    @id @default(uuid()) @db.Uuid
   email        String    @unique @db.VarChar(254)
@@ -63,6 +67,7 @@ model Game {
   creator               User        @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   questions             GameQuestion[]
   participants           GameParticipant[]
+  session                GameSession?
   @@index([creatorId, status, updatedAt])
   @@index([status, publishedAt])
 }
@@ -76,6 +81,7 @@ model GameQuestion {
   explanation      String?  @db.VarChar(500)
   game             Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
   options          GameAnswerOption[]
+  submissions      GameAnswerSubmission[]
   @@unique([gameId, position])
   @@index([gameId, position])
 }
@@ -86,6 +92,7 @@ model GameAnswerOption {
   text        String       @db.VarChar(200)
   isCorrect   Boolean      @default(false)
   question    GameQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  submissions GameAnswerSubmission[]
   @@unique([questionId, position])
   @@index([questionId])
 }
@@ -99,4 +106,34 @@ model GameParticipant {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([gameId, userId])
   @@index([gameId, joinedAt])
+  answers  GameAnswerSubmission[]
+}
+
+model GameSession {
+  id          String            @id @default(uuid()) @db.Uuid
+  gameId      String            @unique @db.Uuid
+  status      GameSessionStatus @default(ACTIVE)
+  startedAt   DateTime          @default(now())
+  completedAt DateTime?
+  game        Game              @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  submissions GameAnswerSubmission[]
+}
+
+model GameAnswerSubmission {
+  id               String          @id @default(uuid()) @db.Uuid
+  sessionId        String          @db.Uuid
+  participantId    String          @db.Uuid
+  questionId       String          @db.Uuid
+  selectedOptionId String          @db.Uuid
+  isCorrect        Boolean
+  points           Int             @default(0)
+  responseTimeMs   Int
+  receivedAt       DateTime        @default(now())
+  session          GameSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant      GameParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  question         GameQuestion    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption   GameAnswerOption @relation(fields: [selectedOptionId], references: [id], onDelete: Cascade)
+  @@unique([sessionId, participantId, questionId])
+  @@index([sessionId, questionId])
+  @@index([participantId, receivedAt])
 }

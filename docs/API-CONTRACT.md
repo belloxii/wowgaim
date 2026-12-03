@@ -10,31 +10,31 @@ Base path: /api/v1. OpenAPI generated from the running NestJS API is authoritati
 - GET/PATCH /users/me — read/update current profile.
 
 ## Game creation (Phase 2)
-All game-creation endpoints require a valid access token.
 - POST /games — create an owned DRAFT.
 - GET /games/mine — list the current creator's games.
 - GET /games/{gameId} — retrieve a game only when owned by the current creator.
-- PATCH /games/{gameId} — replace draft details and question set. Published games are immutable.
+- PATCH /games/{gameId} — update a draft and its question set.
 - POST /games/{gameId}/publish — publish a complete game and assign a unique six-character code.
 - POST /games/timing-preview — preview deterministic timing allocation.
 
 ## Discovery and joining (Phase 3)
 - GET /games/discover?q={query}&category={category}&sort={newest|popular} — public published-game feed.
 - GET /games/code/{code} — public game details and waiting-room roster; answer correctness is excluded.
-- POST /games/code/{code}/join — authenticated, idempotent join; one participant per user/game.
-- Share route: /join/{code}. Players sign in before joining.
+- POST /games/code/{code}/join — authenticated, idempotent join.
+- Share route: /join/{code}.
 
-## Later game lifecycle and gameplay
-- GET /games/{gameId}/participants
-- POST /games/{gameId}/host/start
-- POST /games/{gameId}/host/start-immediately
-- POST /games/{gameId}/answers
-- GET /games/{gameId}/session
+## Gameplay (Phase 4)
+All endpoints below require an access token.
+- POST /games/{gameId}/start — creator starts the published game; returns the initial server snapshot.
+- GET /games/{gameId}/session — player or host retrieves the current authoritative session snapshot.
+- POST /games/{gameId}/answers — submit { questionId, selectedOptionId } for the active question.
+- Session snapshots report QUESTION, REVEAL or COMPLETED. Reveal includes the correct answer and the player's own answer.
+- Correct answers award 1,000 points. Response time is recorded by the server. Each player can submit once per question.
+
+## Later game lifecycle and social features
 - GET /games/{gameId}/leaderboard
 - GET /games/{gameId}/results/me
 - GET /games/{gameId}/results
-
-## Later social features
 - GET /search
 - POST/DELETE /games/{gameId}/likes
 - GET/POST /games/{gameId}/comments

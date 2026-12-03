@@ -7,23 +7,26 @@
 **Status: Implemented.** Creator studio, four game formats, question timing allocation, draft persistence, publishing validation and unique six-character join codes.
 
 ## Phase 3 — Discovery and joining
-**Status: Implemented; CI verification pending.**
-- Public feed of published games with title, description and host search plus category filtering.
-- Public game detail lookup by six-character code; correct-answer metadata is excluded.
-- Authenticated joining by code or shareable /join/{code} route.
-- Persistent participant records with a unique game/user constraint; repeat joins are idempotent.
-- Waiting-room roster and participant count.
-- Discovery UI with categories, search, game cards and code entry.
-- QR scanning, realtime presence, host countdown/start controls and gameplay remain later phases.
+**Status: Implemented; CI follow-up required.** Public feed, category/search filters, code lookup, idempotent joining, invitation routes and persisted waiting-room roster. Real-time presence and QR scanning are not included.
 
 ## Phase 4 — Gameplay engine
-Server-authoritative sessions, answer submission, timing, reconnect and scoring.
+**Status: Implemented; CI verification pending.**
+- Host-only start for published games with at least one joined participant.
+- One server-authoritative session per published game.
+- Server-time question windows derived from published question durations.
+- Three-second answer reveal between questions.
+- Authenticated player answer submission; option ownership and active question are validated.
+- One answer per participant/question enforced by database uniqueness.
+- Server-side correctness, 1,000-point correct-answer scoring and response-time capture.
+- Session snapshots expose options during active questions and correct answers during reveal.
+- Player game screen with countdown, answer selection, reveal and completion state; polls server for state.
+- Reconnection uses a fresh server snapshot. WebSocket push, host big-screen controls, leaderboard and final results remain later work.
 
 ## Phase 5 — Results and competition
-Results review, final leaderboard, XP and achievements.
+Final leaderboard, tie-break ranking, results review, XP and achievements.
 
 ## Phase 6 — Live hosting and big-screen mode
-Host controls, waiting room display, countdown and realtime event screens.
+Realtime transport, host controls, event waiting room display and large-screen leaderboard.
 
 ## Phase 7 — Social and communities
 Follows, likes, comments, communities and moderation workflows.
