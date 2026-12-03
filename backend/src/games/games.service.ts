@@ -103,6 +103,7 @@ export class GamesService {
       { format: game.format, questionCount: game.questionCount, totalDurationSeconds: game.totalDurationSeconds },
       game.questions.map((question) => ({
         prompt: question.prompt,
+        imageUrl: question.imageUrl ?? undefined,
         options: question.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })),
       })),
     );
