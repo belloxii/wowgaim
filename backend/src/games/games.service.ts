@@ -159,10 +159,6 @@ export class GamesService {
       where: { code },
       include: {
         creator: { select: { username: true, displayName: true } },
-        questions: { orderBy: { position: 'asc' }, select: {
-          id: true, position: true, prompt: true, imageUrl: true, durationSeconds: true,
-          options: { orderBy: { position: 'asc' }, select: { id: true, text: true } },
-        } },
         participants: { orderBy: { joinedAt: 'asc' }, take: 100, include: {
           user: { select: { username: true, displayName: true } },
         } },
@@ -174,7 +170,7 @@ export class GamesService {
       id: game.id, code: game.code, title: game.title, description: game.description,
       category: game.category, format: game.format, questionCount: game.questionCount,
       totalDurationSeconds: game.totalDurationSeconds, creator: game.creator,
-      questions: game.questions, participants: game.participants,
+      participants: game.participants,
       participantCount: game._count.participants,
     };
   }
