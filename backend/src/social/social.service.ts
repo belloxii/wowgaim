@@ -22,14 +22,14 @@ export class SocialService {
   if(liked) {
    const existing=await this.prisma.gameLike.findUnique({where:{gameId_userId:{gameId,userId:user.userId}},select:{id:true}});
    await this.prisma.gameLike.upsert({where:{gameId_userId:{gameId,userId:user.userId}},create:{gameId,userId:user.userId},update:{}});
-   if(!existing) await this.notifications.create({recipientId:game.creatorId,actorId:user.userId,type:NotificationType.GAME_LIKE,title:'Your game got a like',body:'liked your game '+game.title,entityType:'GAME',entityId:gameId,linkUrl:'/join/'+gameId});
+   if(!existing) await this.notifications.create({recipientId:game.creatorId,actorId:user.userId,type:NotificationType.GAME_LIKE,title:'Your game got a like',body:'liked your game '+game.title,entityType:'GAME',entityId:gameId,linkUrl:'/join/'+game.code});
   } else await this.prisma.gameLike.deleteMany({where:{gameId,userId:user.userId}});
   return {liked,count:await this.prisma.gameLike.count({where:{gameId}})};
  }
  async comments(gameId:string) { return this.prisma.gameComment.findMany({where:{gameId,game:{status:'PUBLISHED'}},orderBy:{createdAt:'desc'},take:50,select:{id:true,body:true,createdAt:true,user:{select:{id:true,username:true,displayName:true,avatarUrl:true}}}}); }
  async comment(user:AuthenticatedUser,gameId:string,body:string) {
   const text=body.trim(); if(!text||text.length>1000) throw new BadRequestException('Comments must contain 1–1,000 characters.');
-  const game=await this.prisma.game.findUnique({where:{id:gameId},select:{id:true,status:true}});
+  const game=await this.prisma.game.findUnique({where:{id:gameId},select:{id:true,status:true,creatorId:true,code:true}});
   if(!game||game.status!=='PUBLISHED') throw new NotFoundException('Published game not found.');
   const created=await this.prisma.gameComment.create({data:{gameId,userId:user.userId,body:text},select:{id:true,body:true,createdAt:true,user:{select:{id:true,username:true,displayName:true,avatarUrl:true}}}});
   await this.notifications.create({recipientId:game.creatorId,actorId:user.userId,type:NotificationType.GAME_COMMENT,title:'New game comment',body:'commented on your game.',entityType:'GAME',entityId:gameId,linkUrl:'/join/'+gameId});
