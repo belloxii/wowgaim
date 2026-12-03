@@ -121,4 +121,75 @@ export class GamesService {
       include: gameInclude,
     });
   }
+
+  async discover(filters: { query?: string; category?: string; sort?: string }) {
+    const query = filters.query?.trim();
+    const category = filters.category?.trim();
+    const games = await this.prisma.game.findMany({
+      where: {
+        status: GameStatus.PUBLISHED,
+        ...(category ? { category: { equals: category, mode: 'insensitive' as const } } : {}),
+        ...(query ? { OR: [
+          { title: { contains: query, mode: 'insensitive' as const } },
+          { description: { contains: query, mode: 'insensitive' as const } },
+          { creator: { displayName: { contains: query, mode: 'insensitive' as const } } },
+          { creator: { username: { contains: query, mode: 'insensitive' as const } } },
+        ] } : {}),
+      },
+      orderBy: { publishedAt: 'desc' },
+      take: 40,
+      select: {
+        id: true, code: true, title: true, description: true, category: true, format: true,
+        questionCount: true, totalDurationSeconds: true, publishedAt: true,
+        creator: { select: { username: true, displayName: true } },
+        _count: { select: { participants: true } },
+      },
+    });
+    return games.map((game) => ({
+      id: game.id, code: game.code, title: game.title, description: game.description,
+      category: game.category, format: game.format, questionCount: game.questionCount,
+      totalDurationSeconds: game.totalDurationSeconds, publishedAt: game.publishedAt,
+      creator: game.creator, participantCount: game._count.participants,
+    }));
+  }
+
+  async getPublicByCode(rawCode: string) {
+    const code = rawCode.trim().toUpperCase();
+    const game = await this.prisma.game.findUnique({
+      where: { code },
+      include: {
+        creator: { select: { username: true, displayName: true } },
+        questions: { orderBy: { position: 'asc' }, select: {
+          id: true, position: true, prompt: true, imageUrl: true, durationSeconds: true,
+          options: { orderBy: { position: 'asc' }, select: { id: true, text: true } },
+        } },
+        participants: { orderBy: { joinedAt: 'asc' }, take: 100, include: {
+          user: { select: { username: true, displayName: true } },
+        } },
+        _count: { select: { participants: true } },
+      },
+    });
+    if (!game || game.status !== GameStatus.PUBLISHED) throw new NotFoundException('This game code is invalid or the game is not published.');
+    return {
+      id: game.id, code: game.code, title: game.title, description: game.description,
+      category: game.category, format: game.format, questionCount: game.questionCount,
+      totalDurationSeconds: game.totalDurationSeconds, creator: game.creator,
+      questions: game.questions, participants: game.participants,
+      participantCount: game._count.participants,
+    };
+  }
+
+  async joinByCode(user: AuthenticatedUser, rawCode: string) {
+    const code = rawCode.trim().toUpperCase();
+    const game = await this.prisma.game.findUnique({ where: { code }, select: { id: true, status: true } });
+    if (!game || game.status !== GameStatus.PUBLISHED) throw new NotFoundException('This game code is invalid or the game is not published.');
+    const participant = await this.prisma.gameParticipant.upsert({
+      where: { gameId_userId: { gameId: game.id, userId: user.userId } },
+      create: { gameId: game.id, userId: user.userId },
+      update: {},
+      select: { id: true, gameId: true, userId: true, joinedAt: true },
+    });
+    return { joined: true, participant };
+  }
+
 }

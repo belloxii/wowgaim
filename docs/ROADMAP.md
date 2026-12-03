@@ -1,22 +1,20 @@
 # WOWgAIm Delivery Roadmap
 
 ## Phase 1 — Platform foundation, identity and app shell
-**Status: Complete (CI green on 2026-12-03).** TypeScript/NestJS/Prisma/PostgreSQL backend, Next.js frontend, authentication, profiles and responsive app shell.
+**Status: Complete.** TypeScript/NestJS/Prisma/PostgreSQL backend, Next.js frontend, authentication, profiles and responsive app shell.
 
 ## Phase 2 — Game creation
-**Status: Implemented; awaiting CI verification.**
-- Three-step creator flow: Details → Questions → Publish.
-- Quiz, Quick Fire, Image Challenge and Emoji Guess formats.
-- Configurable question count and total duration; deterministic per-question allocation.
-- Four answer options and exactly one correct answer per question.
-- Add, edit, remove and reorder questions; optional explanations and image URL.
-- Draft persistence, creator-owned draft listing/editing and publish validation.
-- Unique six-character game code on publish.
-- Server-side ownership, validation and immutable published game rules.
-- AI question generation, media upload and QR generation are deferred; QR and AI are not represented as completed features.
+**Status: Implemented.** Creator studio, four game formats, question timing allocation, draft persistence, publishing validation and unique six-character join codes.
 
 ## Phase 3 — Discovery and joining
-Feed/discovery APIs and UI, game cards, code/link/QR entry, join validation and waiting room.
+**Status: Implemented; CI verification pending.**
+- Public feed of published games with title, description and host search plus category filtering.
+- Public game detail lookup by six-character code; correct-answer metadata is excluded.
+- Authenticated joining by code or shareable /join/{code} route.
+- Persistent participant records with a unique game/user constraint; repeat joins are idempotent.
+- Waiting-room roster and participant count.
+- Discovery UI with categories, search, game cards and code entry.
+- QR scanning, realtime presence, host countdown/start controls and gameplay remain later phases.
 
 ## Phase 4 — Gameplay engine
 Server-authoritative sessions, answer submission, timing, reconnect and scoring.

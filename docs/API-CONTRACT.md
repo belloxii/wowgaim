@@ -1,6 +1,6 @@
 # WOWgAIm — API Contract
 
-Base path: `/api/v1`. OpenAPI generated from the running NestJS API is authoritative for implemented endpoints.
+Base path: /api/v1. OpenAPI generated from the running NestJS API is authoritative for implemented endpoints.
 
 ## Authentication
 - POST /auth/register — create account and set refresh cookie.
@@ -11,14 +11,18 @@ Base path: `/api/v1`. OpenAPI generated from the running NestJS API is authorita
 
 ## Game creation (Phase 2)
 All game-creation endpoints require a valid access token.
-- POST /games — create an owned DRAFT. Accepts title, description, category, format, questionCount, totalDurationSeconds and optional questions.
+- POST /games — create an owned DRAFT.
 - GET /games/mine — list the current creator's games.
 - GET /games/{gameId} — retrieve a game only when owned by the current creator.
 - PATCH /games/{gameId} — replace draft details and question set. Published games are immutable.
-- POST /games/{gameId}/publish — publish only when the exact requested question count is complete and each question has four non-empty options and exactly one correct answer. Returns a unique six-character game code.
+- POST /games/{gameId}/publish — publish a complete game and assign a unique six-character code.
 - POST /games/timing-preview — preview deterministic timing allocation.
 
-Formats: QUIZ, QUICK_FIRE, IMAGE_CHALLENGE, EMOJI_GUESS. Quick Fire requires exactly one question. Question count is 1–100; total duration is 1–7200 seconds and must allow at least one second per question. Remainder seconds are assigned to earliest questions.
+## Discovery and joining (Phase 3)
+- GET /games/discover?q={query}&category={category}&sort={newest|popular} — public published-game feed.
+- GET /games/code/{code} — public game details and waiting-room roster; answer correctness is excluded.
+- POST /games/code/{code}/join — authenticated, idempotent join; one participant per user/game.
+- Share route: /join/{code}. Players sign in before joining.
 
 ## Later game lifecycle and gameplay
 - GET /games/{gameId}/participants
@@ -30,9 +34,7 @@ Formats: QUIZ, QUICK_FIRE, IMAGE_CHALLENGE, EMOJI_GUESS. Quick Fire requires exa
 - GET /games/{gameId}/results/me
 - GET /games/{gameId}/results
 
-## Social and discovery (later phases)
-- GET /feed
-- GET /games (filters: category, status, creator, sort)
+## Later social features
 - GET /search
 - POST/DELETE /games/{gameId}/likes
 - GET/POST /games/{gameId}/comments
