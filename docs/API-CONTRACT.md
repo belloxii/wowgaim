@@ -56,6 +56,15 @@ All routes require an access token except comment listing.
 - POST /communities/{slug}/games/{gameId} — share a published game you created into a community you joined.
 - POST /reports — report a user, game, comment or community; Phase 9 adds review tools.
 
+## Notifications and search (Phase 8)
+All endpoints require an access token.
+- GET /notifications — latest 50 notifications and unread count for the current user.
+- PATCH /notifications/{id}/read — mark one owned notification as read.
+- POST /notifications/read-all — mark all current-user notifications as read.
+- GET /search?q={query} — unified search across public creators, published games and communities; query must contain 2–80 characters and each category returns up to eight results.
+- Notification events are generated for new followers, first-time game likes, game comments, new community members and games shared into communities. Self-notifications are suppressed.
+- Notification reads and counts are scoped to the authenticated recipient.
+
 ## Contract rules
 - Protected resources require a valid access token.
 - Creator/host commands require ownership or host authorization.
