@@ -17,7 +17,7 @@ export class SocialService {
  }
  async unfollow(user:AuthenticatedUser,targetId:string) { await this.prisma.follow.deleteMany({where:{followerId:user.userId,followingId:targetId}}); return {following:false}; }
  async like(user:AuthenticatedUser,gameId:string,liked:boolean) {
-  const game=await this.prisma.game.findUnique({where:{id:gameId},select:{id:true,status:true,creatorId:true,title:true}});
+  const game=await this.prisma.game.findUnique({where:{id:gameId},select:{id:true,status:true,creatorId:true,title:true,code:true}});
   if(!game||game.status!=='PUBLISHED') throw new NotFoundException('Published game not found.');
   if(liked) {
    const existing=await this.prisma.gameLike.findUnique({where:{gameId_userId:{gameId,userId:user.userId}},select:{id:true}});
