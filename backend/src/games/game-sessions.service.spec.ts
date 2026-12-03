@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { GameSessionsService } from './game-sessions.service';
+import { LiveGateway } from './live.gateway';
 
 describe('GameSessionsService', () => {
   const startedAt = new Date(Date.now() - 1000);
@@ -21,7 +22,8 @@ describe('GameSessionsService', () => {
     $transaction: jest.fn(),
   };
   let service: GameSessionsService;
-  beforeEach(() => { jest.clearAllMocks(); service = new GameSessionsService(prisma); });
+  const live = { notifyGame: jest.fn() } as unknown as LiveGateway;
+  beforeEach(() => { jest.clearAllMocks(); service = new GameSessionsService(prisma, live); });
 
   it('accepts an answer and calculates correctness and points on the server', async () => {
     prisma.gameSession.findUnique.mockResolvedValue(session);

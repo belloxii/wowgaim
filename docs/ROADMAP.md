@@ -26,7 +26,7 @@
 **Status: Implemented; CI green.** Final leaderboard with deterministic ranking, per-player question review, idempotent XP awards and First Game/First Win/Perfect Game achievements.
 
 ## Phase 6 — Live hosting and big-screen mode
-Realtime transport, host controls, event waiting room display and large-screen leaderboard.
+**Status: Implementation in progress.** Authenticated Socket.IO room events, live waiting-room roster updates, a QR-enabled host display, host-only live leaderboard and polling fallback. Scheduled starts, countdown overrides, pause/resume and multi-host moderation remain later work.
 
 ## Phase 7 — Social and communities
 Follows, likes, comments, communities and moderation workflows.

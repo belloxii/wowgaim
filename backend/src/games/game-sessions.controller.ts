@@ -22,6 +22,11 @@ export class GameSessionsController {
   getState(@Req() req: Request, @Param('gameId') gameId: string) {
     return this.sessions.getState(req.user as AuthenticatedUser, gameId);
   }
+  @Get(':gameId/live-leaderboard')
+  @ApiOperation({ summary: 'Get the host-only live leaderboard' })
+  getLiveLeaderboard(@Req() req: Request, @Param('gameId') gameId: string) {
+    return this.sessions.getLiveLeaderboard(req.user as AuthenticatedUser, gameId);
+  }
   @Get(':gameId/results')
   @ApiOperation({ summary: 'Get final results, personal answer review, XP and achievements' })
   getResults(@Req() req: Request, @Param('gameId') gameId: string) {

@@ -38,6 +38,12 @@ All endpoints below require an access token.
 - Completion grants 25 participation XP + 10 XP per correct answer + 50 XP to a winner. Awards are finalized once per game session.
 - Achievements currently include First Game, First Win and Perfect Game.
 
+## Live hosting and big-screen mode (Phase 6)
+- Socket.IO namespace `/live`; clients authenticate with their short-lived access token in the handshake and join a room using `{ code }`.
+- `game:updated` broadcasts roster, session-start, answer-submitted and completion notifications. Events contain no answer correctness or score authority; clients refetch the protected session snapshot.
+- GET `/games/{gameId}/live-leaderboard` — host-only interim ranking derived from server-recorded answers.
+- `/live/{code}` — host display with join QR, waiting-room roster, current game state and live leaderboard.
+
 ## Later game lifecycle and social features
 - GET /games/{gameId}/leaderboard
 - GET /games/{gameId}/results/me

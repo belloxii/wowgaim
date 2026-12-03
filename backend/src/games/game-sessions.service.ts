@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { GameSessionStatus, GameStatus, Prisma } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
+import { LiveGateway } from './live.gateway';
 import { SubmitAnswerDto } from './dto/submit-answer.dto';
 
 const REVEAL_MS = 3000;
@@ -18,7 +19,7 @@ const sessionInclude = {
 
 @Injectable()
 export class GameSessionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly live: LiveGateway) {}
 
   async start(user: AuthenticatedUser, gameId: string) {
     const game = await this.prisma.game.findUnique({
@@ -32,6 +33,7 @@ export class GameSessionsService {
     if (game.session) return this.getState(user, gameId);
     try {
       await this.prisma.gameSession.create({ data: { gameId, startedAt: new Date() } });
+      this.live.notifyGame(gameId, 'SESSION_STARTED');
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
     }
@@ -67,6 +69,7 @@ export class GameSessionsService {
     if (elapsed >= totalMs && session.status !== GameSessionStatus.COMPLETED) {
       await this.prisma.gameSession.update({ where: { id: session.id }, data: { status: GameSessionStatus.COMPLETED, completedAt: now } });
       phase = 'COMPLETED'; activeIndex = -1;
+      this.live.notifyGame(gameId, 'SESSION_COMPLETED');
     } else if (session.status === GameSessionStatus.COMPLETED) { phase = 'COMPLETED'; activeIndex = -1; }
 
     if (phase === 'COMPLETED') await this.finalizeSession(session.id);
@@ -149,6 +152,7 @@ export class GameSessionsService {
         selectedOptionId: option.id, isCorrect: option.isCorrect, points: option.isCorrect ? 1000 : 0,
         responseTimeMs, receivedAt,
       } });
+      this.live.notifyGame(gameId, 'ANSWER_SUBMITTED');
       return { accepted: true, receivedAt, responseTimeMs };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -291,6 +295,51 @@ export class GameSessionsService {
       review,
       totalXp: userStats?.xpTotal ?? null,
       achievements: userStats?.achievements ?? [],
+    };
+  }
+
+
+  async getLiveLeaderboard(user: AuthenticatedUser, gameId: string) {
+    const session = await this.prisma.gameSession.findUnique({
+      where: { gameId },
+      select: {
+        id: true, status: true,
+        game: { select: {
+          title: true, code: true, creatorId: true,
+          participants: { orderBy: { joinedAt: 'asc' }, select: {
+            id: true, joinedAt: true,
+            user: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+          } },
+        } },
+      },
+    });
+    if (!session) throw new NotFoundException('This game has not started yet.');
+    if (session.game.creatorId !== user.userId) throw new ForbiddenException('Only the host can view the live leaderboard.');
+    const submissions = await this.prisma.gameAnswerSubmission.findMany({
+      where: { sessionId: session.id },
+      select: { participantId: true, points: true, isCorrect: true, responseTimeMs: true },
+    });
+    const rows = session.game.participants.map((participant) => {
+      const answers = submissions.filter((answer) => answer.participantId === participant.id);
+      return {
+        participant,
+        score: answers.reduce((sum, answer) => sum + answer.points, 0),
+        correctCount: answers.filter((answer) => answer.isCorrect).length,
+        responseTimeMs: answers.reduce((sum, answer) => sum + answer.responseTimeMs, 0),
+      };
+    }).sort((a, b) =>
+      b.score - a.score || a.responseTimeMs - b.responseTimeMs ||
+      a.participant.joinedAt.getTime() - b.participant.joinedAt.getTime() ||
+      a.participant.id.localeCompare(b.participant.id),
+    );
+    return {
+      game: { title: session.game.title, code: session.game.code },
+      status: session.status,
+      participantCount: rows.length,
+      leaderboard: rows.map((row, index) => ({
+        rank: index + 1, score: row.score, correctCount: row.correctCount,
+        responseTimeMs: row.responseTimeMs, user: row.participant.user,
+      })),
     };
   }
 

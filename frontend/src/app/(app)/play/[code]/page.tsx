@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { io } from "socket.io-client";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -7,9 +8,13 @@ type Option={id:string;text:string};
 type Snapshot={sessionId:string;gameId:string;gameTitle:string;format:string;isHost:boolean;status:"QUESTION"|"REVEAL"|"COMPLETED";startedAt:string;serverTime:string;questionNumber:number|null;questionCount:number;question:{id:string;prompt:string;imageUrl:string|null;options:Option[]}|null;questionEndsAt:string|null;remainingMs:number;yourAnswer:{selectedOptionId:string;receivedAt:string}|null;score:number;correctCount:number;responseTimeMs:number;reveal:{correctOptionId:string|null;correctAnswer:string|null;yourAnswerText:string|null;isCorrect:boolean;pointsEarned:number;explanation:string|null}|null};
 type PublicGame={id:string;code:string;title:string};
 export default function PlayGamePage(){
- const params=useParams<{code:string}>();const code=(params.code??"").toUpperCase();const {request}=useAuth();
+ const params=useParams<{code:string}>();const code=(params.code??"").toUpperCase();const {request,accessToken}=useAuth();
  const [game,setGame]=useState<PublicGame|null>(null);const [state,setState]=useState<Snapshot|null>(null);const [error,setError]=useState("");const [busy,setBusy]=useState(false);const [remaining,setRemaining]=useState(0);
- useEffect(()=>{let active=true;const run=async()=>{try{const found=await request<PublicGame>("/games/code/"+encodeURIComponent(code));if(!active)return;setGame(found);try{const snapshot=await request<Snapshot>("/games/"+found.id+"/session");if(active){setState(snapshot);setRemaining(snapshot.remainingMs);setError("");}}catch(e){if(active)setError(e instanceof Error?e.message:"Waiting for the host to start.");}}catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load the game.");}};void run();const timer=window.setInterval(()=>{void run();},1000);return()=>{active=false;window.clearInterval(timer);};},[code,request]);
+ useEffect(()=>{let active=true;const run=async()=>{try{const found=await request<PublicGame>("/games/code/"+encodeURIComponent(code));if(!active)return;setGame(found);try{const snapshot=await request<Snapshot>("/games/"+found.id+"/session");if(active){setState(snapshot);setRemaining(snapshot.remainingMs);setError("");}}catch(e){if(active)setError(e instanceof Error?e.message:"Waiting for the host to start.");}}catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load the game.");}};void run();const timer=window.setInterval(()=>{void run();},1000);
+ const apiOrigin=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:4000/api/v1").replace("/api/v1","");
+ const socket=accessToken?io(apiOrigin+"/live",{auth:{token:accessToken},transports:["websocket","polling"]}):null;
+ socket?.on("connect",()=>socket.emit("room:join",{code}));socket?.on("game:updated",()=>{void run();});
+ return()=>{active=false;window.clearInterval(timer);socket?.disconnect();};},[code,request,accessToken]);
  useEffect(()=>{if(state?.status!=="QUESTION"||!state.questionEndsAt)return;const tick=()=>setRemaining(Math.max(0,new Date(state.questionEndsAt as string).getTime()-Date.now()));tick();const timer=window.setInterval(tick,200);return()=>window.clearInterval(timer);},[state?.questionEndsAt,state?.status]);
  const answer=async(optionId:string)=>{if(!state?.question||busy||state.yourAnswer)return;setBusy(true);setError("");try{const response=await request("/games/"+state.gameId+"/answers",{method:"POST",body:JSON.stringify({questionId:state.question.id,selectedOptionId:optionId})});void response;}catch(e){setError(e instanceof Error?e.message:"Your answer could not be submitted.");}finally{setBusy(false);}};
  return <div className="mx-auto max-w-3xl"><div className="flex items-center justify-between"><Link href={"/join/"+code} className="text-sm text-muted hover:text-lime">← Waiting room</Link><span className="text-xs font-bold tracking-widest text-lime">{code}</span></div>
