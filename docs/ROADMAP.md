@@ -23,7 +23,7 @@
 - Reconnection uses a fresh server snapshot. WebSocket push, host big-screen controls, leaderboard and final results remain later work.
 
 ## Phase 5 — Results and competition
-**Status: Implementation in progress.** Final leaderboard with deterministic ranking, per-player question review, idempotent XP awards and first-game/first-win/perfect-game achievements.
+**Status: Implemented; CI green.** Final leaderboard with deterministic ranking, per-player question review, idempotent XP awards and First Game/First Win/Perfect Game achievements.
 
 ## Phase 6 — Live hosting and big-screen mode
 Realtime transport, host controls, event waiting room display and large-screen leaderboard.
