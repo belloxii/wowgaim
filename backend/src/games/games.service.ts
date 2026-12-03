@@ -141,15 +141,15 @@ export class GamesService {
       select: {
         id: true, code: true, title: true, description: true, category: true, format: true,
         questionCount: true, totalDurationSeconds: true, publishedAt: true,
-        creator: { select: { username: true, displayName: true } },
-        _count: { select: { participants: true } },
+        creator: { select: { id: true, username: true, displayName: true } },
+        _count: { select: { participants: true, likes: true, comments: true } },
       },
     });
     return games.map((game) => ({
       id: game.id, code: game.code, title: game.title, description: game.description,
       category: game.category, format: game.format, questionCount: game.questionCount,
       totalDurationSeconds: game.totalDurationSeconds, publishedAt: game.publishedAt,
-      creator: game.creator, participantCount: game._count.participants,
+      creator: game.creator, participantCount: game._count.participants, likeCount: game._count.likes, commentCount: game._count.comments,
     }));
   }
 
