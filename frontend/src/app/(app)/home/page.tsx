@@ -1,4 +1,3 @@
-import Link from "next/link";
 const feedTabs = ["For You", "Following", "Trending", "Live", "Upcoming"];
 export default function HomeDashboardPage() {
   return <div>
