@@ -69,6 +69,8 @@ export class GameSessionsService {
       phase = 'COMPLETED'; activeIndex = -1;
     } else if (session.status === GameSessionStatus.COMPLETED) { phase = 'COMPLETED'; activeIndex = -1; }
 
+    if (phase === 'COMPLETED') await this.finalizeSession(session.id);
+
     const submissions = participant ? await this.prisma.gameAnswerSubmission.findMany({
       where: { sessionId: session.id, participantId: participant.id },
       include: { question: { select: { position: true } } },
@@ -155,4 +157,146 @@ export class GameSessionsService {
       throw error;
     }
   }
+
+  private async finalizeSession(sessionId: string) {
+    const session = await this.prisma.gameSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        game: { include: { questions: { select: { id: true, position: true } }, participants: { include: { user: true } } } },
+      },
+    });
+    if (!session) throw new NotFoundException('Game session not found.');
+    const submissions = await this.prisma.gameAnswerSubmission.findMany({ where: { sessionId } });
+    const rows = session.game.participants.map((participant) => {
+      const answers = submissions.filter((answer) => answer.participantId === participant.id);
+      return {
+        participant,
+        score: answers.reduce((sum, answer) => sum + answer.points, 0),
+        correctCount: answers.filter((answer) => answer.isCorrect).length,
+        responseTimeMs: answers.reduce((sum, answer) => sum + answer.responseTimeMs, 0),
+      };
+    }).sort((a, b) =>
+      b.score - a.score ||
+      a.responseTimeMs - b.responseTimeMs ||
+      a.participant.joinedAt.getTime() - b.participant.joinedAt.getTime() ||
+      a.participant.id.localeCompare(b.participant.id),
+    );
+
+    await this.prisma.$transaction(async (tx) => {
+      const claim = await tx.gameSession.updateMany({
+        where: { id: sessionId, finalizedAt: null },
+        data: { finalizedAt: new Date() },
+      });
+      if (claim.count === 0) return;
+      for (let index = 0; index < rows.length; index += 1) {
+        const row = rows[index];
+        const rank = index + 1;
+        const isWinner = rank === 1 && row.score > 0;
+        const xpAwarded = 25 + row.correctCount * 10 + (isWinner ? 50 : 0);
+        await tx.gameResult.create({
+          data: {
+            sessionId, participantId: row.participant.id, rank, score: row.score,
+            correctCount: row.correctCount, responseTimeMs: row.responseTimeMs,
+            xpAwarded, isWinner,
+          },
+        });
+        await tx.xpTransaction.create({
+          data: { userId: row.participant.userId, sessionId, amount: xpAwarded, reason: 'GAME_COMPLETED' },
+        });
+        await tx.user.update({ where: { id: row.participant.userId }, data: { xpTotal: { increment: xpAwarded } } });
+        const achievements: { userId: string; achievementKey: string; title: string; description: string; icon: string }[] = [];
+        const completedGames = await tx.gameResult.count({ where: { participant: { userId: row.participant.userId } } });
+        if (completedGames === 1) achievements.push({
+          userId: row.participant.userId, achievementKey: 'FIRST_GAME',
+          title: 'First Game', description: 'Completed your first game.', icon: '🎮',
+        });
+        if (isWinner) achievements.push({
+          userId: row.participant.userId, achievementKey: 'FIRST_WIN',
+          title: 'First Win', description: 'Won a game for the first time.', icon: '🏆',
+        });
+        if (row.correctCount === session.game.questions.length) achievements.push({
+          userId: row.participant.userId, achievementKey: 'PERFECT_GAME',
+          title: 'Perfect Game', description: 'Answered every question correctly.', icon: '💯',
+        });
+        if (achievements.length) await tx.userAchievement.createMany({ data: achievements, skipDuplicates: true });
+      }
+    });
+  }
+
+  async getResults(user: AuthenticatedUser, gameId: string) {
+    const session = await this.prisma.gameSession.findUnique({
+      where: { gameId },
+      include: {
+        game: {
+          include: {
+            creator: { select: { id: true, username: true, displayName: true } },
+            questions: { orderBy: { position: 'asc' }, include: { options: { orderBy: { position: 'asc' } } } },
+            participants: { include: { user: { select: { id: true, username: true, displayName: true, avatarUrl: true } } } },
+          },
+        },
+      },
+    });
+    if (!session) throw new NotFoundException('Game session not found.');
+    const participant = session.game.participants.find((item) => item.userId === user.userId);
+    const isHost = session.game.creatorId === user.userId;
+    if (!participant && !isHost) throw new ForbiddenException('Join this game to view its results.');
+    if (session.status !== GameSessionStatus.COMPLETED) {
+      await this.getState(user, gameId);
+      const latest = await this.prisma.gameSession.findUnique({ where: { id: session.id }, select: { status: true } });
+      if (latest?.status !== GameSessionStatus.COMPLETED) throw new ConflictException('Final results are available after the game has ended.');
+    }
+    await this.finalizeSession(session.id);
+    const results = await this.prisma.gameResult.findMany({
+      where: { sessionId: session.id },
+      orderBy: { rank: 'asc' },
+      include: { participant: { include: { user: { select: { id: true, username: true, displayName: true, avatarUrl: true } } } } },
+    });
+    const ownResult = participant ? results.find((result) => result.participantId === participant.id) : null;
+    const ownAnswers = participant ? await this.prisma.gameAnswerSubmission.findMany({
+      where: { sessionId: session.id, participantId: participant.id },
+    }) : [];
+    const review = participant ? session.game.questions.map((question) => {
+      const answer = ownAnswers.find((item) => item.questionId === question.id);
+      const correctOption = question.options.find((option) => option.isCorrect);
+      const selectedOption = question.options.find((option) => option.id === answer?.selectedOptionId);
+      return {
+        questionNumber: question.position + 1,
+        prompt: question.prompt,
+        imageUrl: question.imageUrl,
+        correctAnswer: correctOption?.text ?? null,
+        selectedAnswer: selectedOption?.text ?? null,
+        isCorrect: answer?.isCorrect ?? false,
+        pointsEarned: answer?.points ?? 0,
+        responseTimeMs: answer?.responseTimeMs ?? null,
+        explanation: question.explanation,
+      };
+    }) : [];
+    const userStats = participant ? await this.prisma.user.findUnique({
+      where: { id: user.userId }, select: { xpTotal: true, achievements: { orderBy: { earnedAt: 'desc' } } },
+    }) : null;
+    return {
+      sessionId: session.id,
+      game: { id: session.game.id, title: session.game.title, code: session.game.code, format: session.game.format, creator: session.game.creator },
+      completedAt: session.completedAt,
+      participantCount: results.length,
+      leaderboard: results.map((result) => ({
+        rank: result.rank, score: result.score, correctCount: result.correctCount,
+        responseTimeMs: result.responseTimeMs, xpAwarded: result.xpAwarded, isWinner: result.isWinner,
+        user: result.participant.user,
+      })),
+      me: ownResult ? {
+        rank: ownResult.rank, score: ownResult.score, correctCount: ownResult.correctCount,
+        responseTimeMs: ownResult.responseTimeMs, xpAwarded: ownResult.xpAwarded, isWinner: ownResult.isWinner,
+      } : null,
+      review,
+      totalXp: userStats?.xpTotal ?? null,
+      achievements: userStats?.achievements ?? [],
+    };
+  }
+
+  async getLeaderboard(user: AuthenticatedUser, gameId: string) {
+    const results = await this.getResults(user, gameId);
+    return { game: results.game, participantCount: results.participantCount, leaderboard: results.leaderboard, me: results.me };
+  }
+
 }

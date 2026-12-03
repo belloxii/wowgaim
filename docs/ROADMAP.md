@@ -10,7 +10,7 @@
 **Status: Implemented; CI follow-up required.** Public feed, category/search filters, code lookup, idempotent joining, invitation routes and persisted waiting-room roster. Real-time presence and QR scanning are not included.
 
 ## Phase 4 — Gameplay engine
-**Status: Implemented; CI verification pending.**
+**Status: Implemented; CI green.**
 - Host-only start for published games with at least one joined participant.
 - One server-authoritative session per published game.
 - Server-time question windows derived from published question durations.
@@ -23,7 +23,7 @@
 - Reconnection uses a fresh server snapshot. WebSocket push, host big-screen controls, leaderboard and final results remain later work.
 
 ## Phase 5 — Results and competition
-Final leaderboard, tie-break ranking, results review, XP and achievements.
+**Status: Implementation in progress.** Final leaderboard with deterministic ranking, per-player question review, idempotent XP awards and first-game/first-win/perfect-game achievements.
 
 ## Phase 6 — Live hosting and big-screen mode
 Realtime transport, host controls, event waiting room display and large-screen leaderboard.

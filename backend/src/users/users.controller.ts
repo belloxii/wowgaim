@@ -19,7 +19,7 @@ export class UsersController {
     const authUser = request.user as AuthenticatedUser;
     return this.prisma.user.findUniqueOrThrow({
       where: { id: authUser.userId },
-      select: { id: true, email: true, username: true, displayName: true, avatarUrl: true, bio: true, createdAt: true },
+      select: { id: true, email: true, username: true, displayName: true, avatarUrl: true, bio: true, xpTotal: true, createdAt: true },
     });
   }
 

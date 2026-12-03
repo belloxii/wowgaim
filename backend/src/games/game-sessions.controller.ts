@@ -22,6 +22,16 @@ export class GameSessionsController {
   getState(@Req() req: Request, @Param('gameId') gameId: string) {
     return this.sessions.getState(req.user as AuthenticatedUser, gameId);
   }
+  @Get(':gameId/results')
+  @ApiOperation({ summary: 'Get final results, personal answer review, XP and achievements' })
+  getResults(@Req() req: Request, @Param('gameId') gameId: string) {
+    return this.sessions.getResults(req.user as AuthenticatedUser, gameId);
+  }
+  @Get(':gameId/leaderboard')
+  @ApiOperation({ summary: 'Get the final game leaderboard' })
+  getLeaderboard(@Req() req: Request, @Param('gameId') gameId: string) {
+    return this.sessions.getLeaderboard(req.user as AuthenticatedUser, gameId);
+  }
   @Post(':gameId/answers')
   @ApiOperation({ summary: 'Submit an answer for the active question' })
   submitAnswer(@Req() req: Request, @Param('gameId') gameId: string, @Body() dto: SubmitAnswerDto) {

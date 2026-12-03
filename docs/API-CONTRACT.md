@@ -31,6 +31,13 @@ All endpoints below require an access token.
 - Session snapshots report QUESTION, REVEAL or COMPLETED. Reveal includes the correct answer and the player's own answer.
 - Correct answers award 1,000 points. Response time is recorded by the server. Each player can submit once per question.
 
+## Results and competition (Phase 5)
+- GET /games/{gameId}/leaderboard — final ranked leaderboard for a participant or host.
+- GET /games/{gameId}/results — final leaderboard, current player's summary and question-by-question review; hosts receive the leaderboard.
+- Rankings sort by score descending, cumulative response time ascending, join time ascending, then participant ID for deterministic ordering. Quick Fire uses the same score/time ordering, so the fastest correct answer wins.
+- Completion grants 25 participation XP + 10 XP per correct answer + 50 XP to a winner. Awards are finalized once per game session.
+- Achievements currently include First Game, First Win and Perfect Game.
+
 ## Later game lifecycle and social features
 - GET /games/{gameId}/leaderboard
 - GET /games/{gameId}/results/me

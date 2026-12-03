@@ -18,6 +18,7 @@ describe('GameSessionsService', () => {
     gameSession: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
     gameParticipant: { findUnique: jest.fn() },
     gameAnswerSubmission: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn() },
+    $transaction: jest.fn(),
   };
   let service: GameSessionsService;
   beforeEach(() => { jest.clearAllMocks(); service = new GameSessionsService(prisma); });
@@ -62,4 +63,35 @@ describe('GameSessionsService', () => {
       'game-1', { questionId, selectedOptionId: '44444444-4444-4444-8444-444444444444' }))
       .rejects.toThrow('Select one of the options belonging to the active question.');
   });
+  it('finalizes results, awards XP and achievements exactly once', async () => {
+    const playerOne = { id: 'participant-1', userId: 'player-1', joinedAt: new Date('2026-01-01T00:00:00Z'), user: { id: 'player-1' } };
+    const playerTwo = { id: 'participant-2', userId: 'player-2', joinedAt: new Date('2026-01-01T00:01:00Z'), user: { id: 'player-2' } };
+    prisma.gameSession.findUnique.mockResolvedValue({
+      id: 'session-1',
+      game: { questions: [{ id: questionId, position: 0 }], participants: [playerOne, playerTwo] },
+    });
+    prisma.gameAnswerSubmission.findMany.mockResolvedValue([
+      { participantId: 'participant-1', points: 1000, isCorrect: true, responseTimeMs: 4000 },
+      { participantId: 'participant-2', points: 1000, isCorrect: true, responseTimeMs: 6000 },
+    ]);
+    const tx: any = {
+      gameSession: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      gameResult: { create: jest.fn(), count: jest.fn().mockResolvedValue(1) },
+      xpTransaction: { create: jest.fn() },
+      user: { update: jest.fn() },
+      userAchievement: { createMany: jest.fn() },
+    };
+    prisma.$transaction.mockImplementation((callback: (client: any) => Promise<void>) => callback(tx));
+    await (service as any).finalizeSession('session-1');
+    expect(tx.gameResult.create).toHaveBeenCalledTimes(2);
+    expect(tx.gameResult.create.mock.calls[0][0].data).toMatchObject({ participantId: 'participant-1', rank: 1, isWinner: true, xpAwarded: 85 });
+    expect(tx.gameResult.create.mock.calls[1][0].data).toMatchObject({ participantId: 'participant-2', rank: 2, isWinner: false, xpAwarded: 35 });
+    expect(tx.user.update).toHaveBeenCalledTimes(2);
+    expect(tx.userAchievement.createMany).toHaveBeenCalled();
+    tx.gameSession.updateMany.mockResolvedValue({ count: 0 });
+    tx.gameResult.create.mockClear();
+    await (service as any).finalizeSession('session-1');
+    expect(tx.gameResult.create).not.toHaveBeenCalled();
+  });
+
 });

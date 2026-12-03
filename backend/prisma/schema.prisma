@@ -29,12 +29,15 @@ model User {
   username     String    @unique @db.VarChar(24)
   displayName  String    @db.VarChar(50)
   passwordHash String
+  xpTotal      Int       @default(0)
   avatarUrl    String?   @db.VarChar(2048)
   bio          String?   @db.VarChar(160)
   role         UserRole  @default(USER)
   sessions     Session[]
   games        Game[]
   participations GameParticipant[]
+  xpTransactions XpTransaction[]
+  achievements UserAchievement[]
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
@@ -107,6 +110,7 @@ model GameParticipant {
   @@unique([gameId, userId])
   @@index([gameId, joinedAt])
   answers  GameAnswerSubmission[]
+  result   GameResult?
 }
 
 model GameSession {
@@ -115,8 +119,11 @@ model GameSession {
   status      GameSessionStatus @default(ACTIVE)
   startedAt   DateTime          @default(now())
   completedAt DateTime?
+  finalizedAt DateTime?
   game        Game              @relation(fields: [gameId], references: [id], onDelete: Cascade)
   submissions GameAnswerSubmission[]
+  results     GameResult[]
+  xpTransactions XpTransaction[]
 }
 
 model GameAnswerSubmission {
@@ -136,4 +143,48 @@ model GameAnswerSubmission {
   @@unique([sessionId, participantId, questionId])
   @@index([sessionId, questionId])
   @@index([participantId, receivedAt])
+}
+
+
+model GameResult {
+  id                String          @id @default(uuid()) @db.Uuid
+  sessionId         String          @db.Uuid
+  participantId     String          @unique @db.Uuid
+  rank              Int
+  score             Int
+  correctCount      Int
+  responseTimeMs    Int
+  xpAwarded         Int             @default(0)
+  isWinner          Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  session           GameSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant       GameParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  @@unique([sessionId, participantId])
+  @@index([sessionId, rank])
+}
+
+model XpTransaction {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @db.Uuid
+  sessionId String      @db.Uuid
+  amount    Int
+  reason    String      @db.VarChar(80)
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session   GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@unique([userId, sessionId])
+  @@index([userId, createdAt])
+}
+
+model UserAchievement {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  achievementKey String   @db.VarChar(40)
+  title          String   @db.VarChar(80)
+  description    String   @db.VarChar(200)
+  icon           String   @db.VarChar(16)
+  earnedAt       DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, achievementKey])
+  @@index([userId, earnedAt])
 }
