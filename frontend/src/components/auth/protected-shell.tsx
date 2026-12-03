@@ -8,7 +8,7 @@ const primary = [
   { label: "Home", href: "/home", icon: "⌂", enabled: true },
   { label: "Live", href: "/live", icon: "◉", enabled: false },
   { label: "Leaderboards", href: "/leaderboard", icon: "♜", enabled: false },
-  { label: "Communities", href: "/communities", icon: "◎", enabled: false },
+  { label: "Communities", href: "/communities", icon: "◎", enabled: true },
   { label: "Search", href: "/search", icon: "⌕", enabled: false },
 ];
 const account = [
