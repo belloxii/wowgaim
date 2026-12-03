@@ -1,31 +1,31 @@
 # Local Development Guide
 
-This guide will be updated as runnable application scaffolding is committed.
-
 ## Prerequisites
 - Git
-- Node.js LTS and npm
-- Java 21 JDK
-- Maven (or use the Maven wrapper once added)
+- Node.js 22 LTS and npm
 - Docker with Docker Compose
-- PostgreSQL is provided locally through Docker Compose.
 
-## Repository structure
-- frontend/: Next.js application
-- backend/: Spring Boot API
-- infra/: local infrastructure and deployment resources
-- docs/: product and engineering documentation
+## Applications
+- `frontend/`: Next.js web application
+- `backend/`: NestJS API
+- `infra/`: PostgreSQL and Redis
+- `docs/`: product and engineering documentation
 
-## Configuration principles
-- Copy example environment files to local, untracked environment files.
-- Never commit API keys, JWT secrets, database passwords or production credentials.
-- Use separate values for local, staging and production.
-- Database schema changes must be Flyway migrations; do not rely on manual production SQL.
+## Setup
+1. Start infrastructure: `docker compose -f infra/docker-compose.yml up -d`
+2. Configure backend: copy `backend/.env.example` to `backend/.env`.
+3. Install and run API: `cd backend && npm install && npx prisma generate && npm run start:dev`
+4. Configure frontend: copy `frontend/.env.example` to `frontend/.env.local`.
+5. Install and run web: `cd frontend && npm install && npm run dev`.
 
-## Planned local startup
-1. Start PostgreSQL using the Compose file in infra/.
-2. Start the Spring Boot backend from backend/.
-3. Start the Next.js app from frontend/.
-4. Run backend tests and frontend lint/type/build checks before pushing.
+API defaults to port 4000; web defaults to port 3000. PostgreSQL is exposed on localhost:5433 and Redis on localhost:6379.
 
-Exact commands and required variables will be documented when the first runnable scaffold lands.
+## Quality checks
+- Backend: `npm run typecheck && npm test && npm run build`
+- Frontend: `npm run typecheck && npm run lint && npm run build`
+
+## Database
+Prisma schema is in `backend/prisma/schema.prisma`. Create migrations with `npx prisma migrate dev --name descriptive_name`. Never edit production data manually or commit secrets.
+
+## Conventions
+Use TypeScript for application source. Validate inbound payloads at API boundaries. Keep domain rules in testable providers/functions. Add tests for game lifecycle, timing, answer acceptance and scoring before shipping related features.

@@ -1,151 +1,59 @@
 # WOWgAIm — System Architecture
 
 ## 1. Architecture approach
-
-Use a modular monolith for the initial product. Keep frontend and backend independently deployable in one repository. Split into services only when measured scale or team boundaries justify it.
+Use a modular monolith with independently deployable web and API applications in one TypeScript-first monorepo. Split services only when measured scale or team boundaries justify it.
 
 ## 2. Repository topology
-
 ```
 wowgaim/
+├── frontend/       # Next.js + React + TypeScript
+├── backend/        # NestJS + TypeScript API
+├── infra/          # PostgreSQL, Redis and deployment
 ├── docs/
-│   └── decisions/
-├── frontend/                 # Next.js web application
-├── backend/                  # Spring Boot REST + WebSocket API
-├── infra/                    # deployment and local infrastructure
-├── .github/workflows/        # CI
-├── .gitignore
-└── README.md
+└── .github/workflows/
 ```
 
 ## 3. Frontend
-
-- Next.js App Router, React and TypeScript.
-- Tailwind CSS and reusable accessible components.
-- Route groups for public, authenticated, creator, player, host and admin experiences.
-- Server components for read-heavy pages where appropriate; client components for interactive game experiences.
-- Typed API client and centralized auth/session handling.
-- WebSocket client for waiting room, live game, host display and leaderboard events.
-- Do not calculate authoritative scores or game deadlines in the browser.
-
-Suggested frontend modules:
-- app-shell and navigation
-- auth
-- profiles
-- discovery/feed
-- games/builder
-- games/player
-- games/host
-- results
-- leaderboard
-- communities
-- notifications
-- admin
-- shared UI and API client
+Next.js App Router, React, TypeScript and Tailwind. Use server components for read-heavy pages and client components for interactive gameplay. Centralize typed API access, auth/session handling and Socket.IO connections. The browser never decides authoritative scores or deadlines.
 
 ## 4. Backend
-
-Spring Boot modular monolith, organized by business capability:
+NestJS modular monolith organized by business capability:
 - identity: users, credentials, sessions and authorization
-- profiles: public profile and follows
-- games: game metadata, builder, publication and lifecycle
-- questions: question content and answer configuration
+- profiles: public profiles and follows
+- games: metadata, builder, publication and lifecycle
 - gameplay: participants, answer submissions and attempts
 - competition: scoring, ranking and finalization
-- realtime: WebSocket authentication, room subscriptions and event publishing
-- social: likes, comments, reposts and reports
-- communities: communities and membership
+- realtime: authenticated Socket.IO rooms and event publishing
+- social: likes, comments, shares and reports
+- communities: communities and memberships
 - rewards: XP, streaks and achievements
 - notifications: in-app notifications
 - moderation: reports and admin actions
 
-Use package-by-feature rather than a single global controller/service/repository folder.
+Use NestJS modules, controllers, providers, DTOs, guards and pipes. Keep domain logic framework-independent where practical.
 
-## 5. Data storage
+## 5. Data
+PostgreSQL is the source of truth. Prisma schema and Prisma Migrate manage schema evolution. Use UUID identifiers internally and unique short public game codes for joining. Store timestamps as UTC instants and retain the display timezone for scheduled games. Enforce uniqueness and referential integrity in the database.
 
-PostgreSQL is the source of truth. Flyway manages schema evolution.
-
-Core entities (initial logical model):
-- User, UserCredential, UserProfile
-- Follow
-- Game, GameQuestion, GameOption, GameRuleSnapshot
-- GameParticipant, AnswerSubmission, GameResult
-- GameLike, GameComment, GameShare
-- Achievement, UserAchievement, XPTransaction
-- Community, CommunityMember
-- Notification, Report, ModerationAction, AuditEvent
-
-Use UUID identifiers internally. Use a unique short public game code for joining. Never use sequential database IDs as public access tokens.
-
-Store timestamps as UTC instants. Store the game's display timezone separately when scheduling. Use database constraints for uniqueness and referential integrity.
-
-## 6. Game timing and scoring invariants
-
+## 6. Timing and scoring invariants
 - Server owns scheduled start, actual start, question deadlines and game deadline.
-- Persist start/deadline timestamps; clients display a derived countdown.
-- Question allocation is initially total duration divided by question count. Use integer seconds; distribute remainder to earliest questions.
-- At game start, snapshot the question order, timing, scoring and rules.
-- Answer acceptance is atomic and idempotent per participant/question.
-- Reject submissions received after the authoritative deadline.
-- Record server received-at time and accepted answer state.
-- Reveal windows are coordinated by the server and do not extend answer deadlines.
-- Score and rank are calculated by backend code from persisted accepted answers.
-- Rank by correct count descending, then elapsed/answer time ascending as configured.
+- Persist start/deadline timestamps; clients render derived countdowns.
+- Divide total duration into integer seconds; distribute remainder seconds to earliest questions.
+- Snapshot question order, timing, scoring and rules at game start.
+- Accept answers atomically and idempotently per participant/question.
+- Reject submissions after the authoritative deadline.
+- Record server received-at time.
+- Calculate score/rank from persisted accepted answers.
 - Finalization is idempotent.
 
-## 7. Real-time architecture
-
-Use Spring WebSocket with STOMP or a small authenticated WebSocket protocol. Initial events:
-- PLAYER_JOINED / PLAYER_LEFT
-- ROOM_SNAPSHOT
-- GAME_COUNTDOWN
-- GAME_STARTED
-- QUESTION_OPENED
-- ANSWER_ACCEPTED
-- QUESTION_CLOSED
-- ANSWER_REVEAL
-- LEADERBOARD_UPDATED
-- GAME_COMPLETED
-- RESULTS_FINALIZED
-
-REST remains the command/query interface for operations that do not need a persistent stream. WebSocket is for server-published state changes. Clients must recover using a REST snapshot after reconnect.
-
-For initial single-instance deployment, in-process event publishing is acceptable. If multiple backend instances are introduced, use Redis pub/sub or another shared event broker.
+## 7. Real-time
+NestJS WebSocket Gateway with Socket.IO. Initial event families: PLAYER_JOINED, PLAYER_LEFT, ROOM_SNAPSHOT, GAME_COUNTDOWN, GAME_STARTED, QUESTION_OPENED, ANSWER_ACCEPTED, QUESTION_CLOSED, ANSWER_REVEAL, LEADERBOARD_UPDATED, GAME_COMPLETED and RESULTS_FINALIZED. REST remains the command/query interface. Clients recover using an authorized REST snapshot after reconnect. Introduce Redis adapter/pub-sub when multiple API instances are deployed.
 
 ## 8. Security
+Use Argon2id or bcrypt for password hashing, secure session/refresh strategy, authorization guards, DTO validation, WebSocket handshake and room authorization, rate limits and audit logs. Never broadcast private player answers. Public host display receives safe display data only.
 
-- Spring Security with secure password hashing.
-- Short-lived access credentials and a considered refresh/session strategy.
-- Authorization for creator, participant, host and admin operations.
-- Validate WebSocket handshake and authorize subscriptions.
-- Never broadcast private player answers to other players.
-- Public host display receives only safe display data.
-- Rate limit login, join attempts, comments and answer submissions.
-- Sanitize user-generated text and validate uploaded files.
-- Audit administrative actions and lifecycle overrides.
+## 9. API
+REST base path: /api/v1. JSON bodies, consistent error envelope, cursor pagination where appropriate, OpenAPI via @nestjs/swagger. Socket.IO rooms and events are explicitly authorized and scoped to a game.
 
-## 9. API conventions
-
-- REST base path: /api/v1
-- JSON request and response bodies.
-- Consistent error envelope with machine-readable code, safe message and trace ID.
-- Cursor pagination for feeds and comments; bounded page pagination where simpler.
-- OpenAPI documentation generated from backend contracts.
-- WebSocket topics are authorized and scoped to a game.
-
-See [API-CONTRACT.md](API-CONTRACT.md) for the initial resource map.
-
-## 10. Deployment topology
-
-- Next.js frontend on Vercel or equivalent.
-- Spring Boot API on a managed container/VM platform.
-- Managed PostgreSQL.
-- Object storage for uploaded media.
-- TLS for all public traffic.
-- CI runs frontend checks and backend tests.
-- Separate development, staging and production configuration.
-- Secrets managed outside Git.
-
-## 11. Architectural decision
-
-Start with a modular monolith and a single relational database. Keep real-time event contracts explicit so a message broker can be introduced later without rewriting gameplay domain logic.
+## 10. Deployment
+Deploy Next.js to Vercel or equivalent and NestJS API to a Node-capable container/VM platform. Use managed PostgreSQL, object storage, TLS, separate environments and external secret management. Docker Compose supports local PostgreSQL and Redis.

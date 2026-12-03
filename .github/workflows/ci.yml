@@ -8,19 +8,21 @@ on:
 
 jobs:
   backend:
-    name: Backend tests
+    name: Backend checks
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-node@v4
         with:
-          distribution: temurin
-          java-version: "21"
-      - name: Test
-        run: mvn --batch-mode test
+          node-version: "22"
+      - run: npm install
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm test -- --runInBand
+      - run: npm run build
 
   frontend:
     name: Frontend checks
@@ -33,11 +35,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install dependencies
-        run: npm install
-      - name: Type check
-        run: npm run typecheck
-      - name: Lint
-        run: npm run lint
-      - name: Build
-        run: npm run build
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
