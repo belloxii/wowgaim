@@ -85,7 +85,7 @@ export class GameSessionsService {
     const ownAnswer = question && participant ? submissions.find((answer) => answer.questionId === question.id) : undefined;
     const base = {
       sessionId: session.id, gameId, gameTitle: session.game.title, format: session.game.format,
-      status: phase, startedAt: session.startedAt, serverTime: now,
+      status: phase, startedAt: session.startedAt, serverTime: now, isHost,
       questionNumber: activeIndex >= 0 ? activeIndex + 1 : null,
       questionCount: session.game.questions.length,
       question: question ? {
