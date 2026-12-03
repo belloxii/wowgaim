@@ -34,7 +34,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    refreshSession().catch(() => undefined).finally(() => { if (active) setLoading(false); });
+    const restoreSession = async () => {
+      try {
+        await refreshSession();
+      } catch {
+        // A missing or expired refresh session simply leaves the user signed out.
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void restoreSession();
     return () => { active = false; };
   }, [refreshSession]);
 
