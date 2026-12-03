@@ -32,7 +32,7 @@ export class SocialService {
   const game=await this.prisma.game.findUnique({where:{id:gameId},select:{id:true,status:true,creatorId:true,code:true}});
   if(!game||game.status!=='PUBLISHED') throw new NotFoundException('Published game not found.');
   const created=await this.prisma.gameComment.create({data:{gameId,userId:user.userId,body:text},select:{id:true,body:true,createdAt:true,user:{select:{id:true,username:true,displayName:true,avatarUrl:true}}}});
-  await this.notifications.create({recipientId:game.creatorId,actorId:user.userId,type:NotificationType.GAME_COMMENT,title:'New game comment',body:'commented on your game.',entityType:'GAME',entityId:gameId,linkUrl:'/join/'+gameId});
+  await this.notifications.create({recipientId:game.creatorId,actorId:user.userId,type:NotificationType.GAME_COMMENT,title:'New game comment',body:'commented on your game.',entityType:'GAME',entityId:gameId,linkUrl:'/join/'+game.code});
   return created;
  }
  async createCommunity(user:AuthenticatedUser,dto:{name:string;slug:string;description:string}) {
