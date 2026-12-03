@@ -5,10 +5,9 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
-enum UserRole {
-  USER
-  ADMIN
-}
+enum UserRole { USER ADMIN }
+enum GameFormat { QUIZ QUICK_FIRE IMAGE_CHALLENGE EMOJI_GUESS }
+enum GameStatus { DRAFT PUBLISHED }
 model User {
   id           String    @id @default(uuid()) @db.Uuid
   email        String    @unique @db.VarChar(254)
@@ -19,6 +18,7 @@ model User {
   bio          String?   @db.VarChar(160)
   role         UserRole  @default(USER)
   sessions     Session[]
+  games        Game[]
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
@@ -32,4 +32,47 @@ model Session {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId])
   @@index([expiresAt])
+}
+model Game {
+  id                    String      @id @default(uuid()) @db.Uuid
+  creatorId             String      @db.Uuid
+  title                 String      @db.VarChar(80)
+  description           String      @db.VarChar(500)
+  category              String      @db.VarChar(40)
+  format                GameFormat
+  status                GameStatus  @default(DRAFT)
+  questionCount         Int
+  totalDurationSeconds  Int
+  winnerRule            String      @default("HIGHEST_SCORE_THEN_FASTEST")
+  code                  String?     @unique @db.VarChar(8)
+  publishedAt           DateTime?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  creator               User        @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  questions             GameQuestion[]
+  @@index([creatorId, status, updatedAt])
+  @@index([status, publishedAt])
+}
+model GameQuestion {
+  id               String   @id @default(uuid()) @db.Uuid
+  gameId           String   @db.Uuid
+  position         Int
+  prompt           String   @db.VarChar(500)
+  durationSeconds  Int
+  imageUrl         String?  @db.VarChar(2048)
+  explanation      String?  @db.VarChar(500)
+  game             Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  options          GameAnswerOption[]
+  @@unique([gameId, position])
+  @@index([gameId, position])
+}
+model GameAnswerOption {
+  id          String       @id @default(uuid()) @db.Uuid
+  questionId  String       @db.Uuid
+  position    Int
+  text        String       @db.VarChar(200)
+  isCorrect   Boolean      @default(false)
+  question    GameQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  @@unique([questionId, position])
+  @@index([questionId])
 }

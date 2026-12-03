@@ -1,33 +1,27 @@
 # WOWgAIm — API Contract
 
-Base path: `/api/v1`. This contract is a resource map; OpenAPI generated from the running NestJS API is authoritative for implemented endpoints.
+Base path: `/api/v1`. OpenAPI generated from the running NestJS API is authoritative for implemented endpoints.
 
-## Authentication (Phase 1)
-- POST /auth/register — creates account, returns access token and sets an HttpOnly refresh cookie.
-- POST /auth/login — accepts email or username and password.
-- POST /auth/refresh — rotates the refresh cookie and returns a new access token.
-- POST /auth/logout — revokes the refresh session and clears the cookie.
-- GET /users/me — current authenticated profile.
-- PATCH /users/me — update display name, bio and avatar URL.
+## Authentication
+- POST /auth/register — create account and set refresh cookie.
+- POST /auth/login — sign in by email or username.
+- POST /auth/refresh — rotate refresh cookie.
+- POST /auth/logout — revoke refresh session.
+- GET/PATCH /users/me — read/update current profile.
 
-Access tokens are short-lived bearer JWTs. Refresh tokens are opaque, random, stored only as SHA-256 hashes in PostgreSQL and delivered through an HttpOnly cookie. Refresh sessions rotate on use and are revoked on logout. The frontend keeps access tokens in memory rather than localStorage.
+## Game creation (Phase 2)
+All game-creation endpoints require a valid access token.
+- POST /games — create an owned DRAFT. Accepts title, description, category, format, questionCount, totalDurationSeconds and optional questions.
+- GET /games/mine — list the current creator's games.
+- GET /games/{gameId} — retrieve a game only when owned by the current creator.
+- PATCH /games/{gameId} — replace draft details and question set. Published games are immutable.
+- POST /games/{gameId}/publish — publish only when the exact requested question count is complete and each question has four non-empty options and exactly one correct answer. Returns a unique six-character game code.
+- POST /games/timing-preview — preview deterministic timing allocation.
 
-## Profiles (later extensions)
-- GET /users/{username}
-- POST /users/{userId}/follow
-- DELETE /users/{userId}/follow
+Formats: QUIZ, QUICK_FIRE, IMAGE_CHALLENGE, EMOJI_GUESS. Quick Fire requires exactly one question. Question count is 1–100; total duration is 1–7200 seconds and must allow at least one second per question. Remainder seconds are assigned to earliest questions.
 
-## Games
-- POST /games (create draft)
-- GET /games/{gameId}
-- PATCH /games/{gameId} (draft only)
-- POST /games/{gameId}/publish
-- GET /games/code/{code}
-- POST /games/join
+## Later game lifecycle and gameplay
 - GET /games/{gameId}/participants
-- POST /games/timing-preview
-
-## Gameplay
 - POST /games/{gameId}/host/start
 - POST /games/{gameId}/host/start-immediately
 - POST /games/{gameId}/answers
@@ -36,28 +30,15 @@ Access tokens are short-lived bearer JWTs. Refresh tokens are opaque, random, st
 - GET /games/{gameId}/results/me
 - GET /games/{gameId}/results
 
-## Social and discovery
+## Social and discovery (later phases)
 - GET /feed
 - GET /games (filters: category, status, creator, sort)
 - GET /search
-- POST /games/{gameId}/likes
-- DELETE /games/{gameId}/likes
-- GET /games/{gameId}/comments
-- POST /games/{gameId}/comments
-- POST /games/{gameId}/reports
-
-## Communities and notifications
-- GET/POST /communities
-- GET /communities/{communityId}
-- POST /communities/{communityId}/join
-- GET /notifications
-- PATCH /notifications/{notificationId}/read
+- POST/DELETE /games/{gameId}/likes
+- GET/POST /games/{gameId}/comments
 
 ## Contract rules
 - Protected resources require a valid access token.
 - Creator/host commands require ownership or host authorization.
 - Inputs are validated at the API boundary; unknown properties are rejected.
-- Join and answer operations will be rate-limited and validated.
-- Client-provided score, correctness and authoritative timestamps are ignored.
-- A stable error envelope and trace identifier are added during platform hardening.
-- Endpoints are versioned; breaking changes require a contract update.
+- Client-provided scores, correctness and authoritative timestamps are never trusted.
