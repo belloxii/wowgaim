@@ -25,10 +25,11 @@ Base path: /api/v1. OpenAPI generated from the running NestJS API is authoritati
 
 ## Gameplay (Phase 4)
 All endpoints below require an access token.
-- POST /games/{gameId}/start — creator starts the published game; returns the initial server snapshot.
+- POST /games/{gameId}/start — creator starts immediately or schedules a start with `{ scheduledStartAt }` (ISO-8601, within 24 hours); returns the authoritative session snapshot.
+- POST /games/{gameId}/start-now — host-only override that ignores a scheduled countdown after explicit confirmation.
 - GET /games/{gameId}/session — player or host retrieves the current authoritative session snapshot.
 - POST /games/{gameId}/answers — submit { questionId, selectedOptionId } for the active question.
-- Session snapshots report QUESTION, REVEAL or COMPLETED. Reveal includes the correct answer and the player's own answer.
+- Session snapshots report COUNTDOWN, QUESTION, REVEAL or COMPLETED. Countdown snapshots expose the server start timestamp and remaining time. Reveal includes the correct answer and the player's own answer.
 - Correct answers award 1,000 points. Response time is recorded by the server. Each player can submit once per question.
 
 ## Results and competition (Phase 5)

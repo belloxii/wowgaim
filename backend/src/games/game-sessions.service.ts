@@ -21,7 +21,7 @@ const sessionInclude = {
 export class GameSessionsService {
   constructor(private readonly prisma: PrismaService, private readonly live: LiveGateway) {}
 
-  async start(user: AuthenticatedUser, gameId: string) {
+  async start(user: AuthenticatedUser, gameId: string, scheduledStartAt?: string) {
     const game = await this.prisma.game.findUnique({
       where: { id: gameId },
       include: { _count: { select: { participants: true } }, session: true },
@@ -31,11 +31,33 @@ export class GameSessionsService {
     if (game.status !== GameStatus.PUBLISHED) throw new BadRequestException('Only published games can be started.');
     if (game._count.participants < 1) throw new BadRequestException('At least one player must join before the game can start.');
     if (game.session) return this.getState(user, gameId);
+    const startsAt = scheduledStartAt ? new Date(scheduledStartAt) : new Date();
+    if (scheduledStartAt && startsAt.getTime() <= Date.now()) throw new BadRequestException('Choose a start time in the future.');
+    if (scheduledStartAt && startsAt.getTime() > Date.now() + 24 * 60 * 60 * 1000) throw new BadRequestException('Scheduled starts must be within the next 24 hours.');
     try {
-      await this.prisma.gameSession.create({ data: { gameId, startedAt: new Date() } });
+      await this.prisma.gameSession.create({ data: { gameId, startedAt: startsAt } });
       this.live.notifyGame(gameId, 'SESSION_STARTED');
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
+    }
+    return this.getState(user, gameId);
+  }
+
+
+  async startNow(user: AuthenticatedUser, gameId: string) {
+    const session = await this.prisma.gameSession.findUnique({
+      where: { gameId }, include: { game: { select: { creatorId: true } } },
+    });
+    if (!session) throw new NotFoundException('This game has not been scheduled or started.');
+    if (session.game.creatorId !== user.userId) throw new ForbiddenException('Only the game host can start this game.');
+    if (session.status !== GameSessionStatus.ACTIVE) throw new ConflictException('This game has already finished.');
+    const now = new Date();
+    if (session.startedAt.getTime() > now.getTime()) {
+      await this.prisma.gameSession.updateMany({
+        where: { id: session.id, status: GameSessionStatus.ACTIVE, startedAt: { gt: now } },
+        data: { startedAt: now },
+      });
+      this.live.notifyGame(gameId, 'SESSION_STARTED');
     }
     return this.getState(user, gameId);
   }
@@ -50,6 +72,16 @@ export class GameSessionsService {
     if (!isHost && !participant) throw new ForbiddenException('Join this game before viewing its live session.');
 
     const now = new Date();
+    if (now.getTime() < session.startedAt.getTime()) {
+      return {
+        sessionId: session.id, gameId, gameTitle: session.game.title, format: session.game.format,
+        status: 'COUNTDOWN' as const, startedAt: session.startedAt, serverTime: now, isHost,
+        questionNumber: null, questionCount: session.game.questions.length, question: null,
+        questionStartedAt: null, questionEndsAt: null,
+        remainingMs: session.startedAt.getTime() - now.getTime(),
+        yourAnswer: null, score: 0, correctCount: 0, responseTimeMs: 0, reveal: null,
+      };
+    }
     const elapsed = Math.max(0, now.getTime() - session.startedAt.getTime());
     let cursor = 0;
     let activeIndex = -1;
