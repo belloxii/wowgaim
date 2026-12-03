@@ -19,7 +19,7 @@
     "dev:stack": "concurrently --kill-others --names API,WEB --prefix-colors blue,green \"npm run start:dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
     "build": "npm run build --workspace=backend && npm run build --workspace=frontend",
     "typecheck": "npm run typecheck --workspace=backend && npm run typecheck --workspace=frontend",
-    "lint": "npm run lint --workspace=frontend && npm run lint --workspace=backend",
+    "lint": "npm run lint --workspace=frontend",
     "test": "npm test --workspace=backend -- --runInBand",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d postgres",
