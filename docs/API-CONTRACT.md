@@ -45,13 +45,16 @@ All endpoints below require an access token.
 - GET `/games/{gameId}/live-leaderboard` — host-only interim ranking derived from server-recorded answers.
 - `/live/{code}` — host display with join QR, waiting-room roster, current game state and live leaderboard.
 
-## Later game lifecycle and social features
-- GET /games/{gameId}/leaderboard
-- GET /games/{gameId}/results/me
-- GET /games/{gameId}/results
-- GET /search
-- POST/DELETE /games/{gameId}/likes
-- GET/POST /games/{gameId}/comments
+## Social and communities (Phase 7)
+All routes require an access token except comment listing.
+- POST/DELETE /users/{userId}/follow — follow/unfollow a creator; self-follow is rejected.
+- POST/DELETE /games/{gameId}/likes — idempotent like/unlike for published games.
+- GET/POST /games/{gameId}/comments — latest 50 comments; create comments of 1–1,000 characters.
+- GET/POST /communities — list or create communities (creator becomes owner).
+- GET /communities/{slug} — details, membership and shared games.
+- POST/DELETE /communities/{slug}/join — join/leave; owner cannot leave.
+- POST /communities/{slug}/games/{gameId} — share a published game you created into a community you joined.
+- POST /reports — report a user, game, comment or community; Phase 9 adds review tools.
 
 ## Contract rules
 - Protected resources require a valid access token.
