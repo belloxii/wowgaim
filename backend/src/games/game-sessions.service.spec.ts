@@ -96,4 +96,16 @@ describe('GameSessionsService', () => {
     expect(tx.gameResult.create).not.toHaveBeenCalled();
   });
 
+  it('keeps players in a server-timed countdown before a scheduled start', async () => {
+    prisma.gameSession.findUnique.mockResolvedValue({
+      ...session,
+      startedAt: new Date(Date.now() + 30000),
+    });
+    prisma.gameParticipant.findUnique.mockResolvedValue(participant);
+    const snapshot = await service.getState({ userId: 'player-1', email: 'p@example.com' }, 'game-1');
+    expect(snapshot.status).toBe('COUNTDOWN');
+    expect(snapshot.question).toBeNull();
+    expect(snapshot.remainingMs).toBeGreaterThan(0);
+  });
+
 });
