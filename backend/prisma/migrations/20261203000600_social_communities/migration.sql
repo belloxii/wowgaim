@@ -28,3 +28,11 @@ ALTER TABLE "GameComment" ADD CONSTRAINT "GameComment_userId_fkey" FOREIGN KEY (
 CREATE TABLE "ContentReport" ("id" UUID PRIMARY KEY,"reporterId" UUID NOT NULL,"targetType" "ReportTargetType" NOT NULL,"targetId" UUID NOT NULL,"reason" VARCHAR(80) NOT NULL,"details" VARCHAR(1000),"status" "ReportStatus" NOT NULL DEFAULT 'OPEN',"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL);
 ALTER TABLE "ContentReport" ADD CONSTRAINT "ContentReport_reporterId_fkey" FOREIGN KEY ("reporterId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 CREATE INDEX "ContentReport_status_createdAt_idx" ON "ContentReport"("status","createdAt");
+
+CREATE INDEX "Community_createdAt_idx" ON "Community"("createdAt");
+CREATE INDEX "CommunityMember_userId_joinedAt_idx" ON "CommunityMember"("userId","joinedAt");
+CREATE INDEX "CommunityGame_gameId_idx" ON "CommunityGame"("gameId");
+CREATE INDEX "GameLike_userId_createdAt_idx" ON "GameLike"("userId","createdAt");
+CREATE INDEX "GameComment_gameId_createdAt_idx" ON "GameComment"("gameId","createdAt");
+CREATE INDEX "GameComment_userId_createdAt_idx" ON "GameComment"("userId","createdAt");
+CREATE INDEX "ContentReport_targetType_targetId_idx" ON "ContentReport"("targetType","targetId");
