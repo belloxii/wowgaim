@@ -23,9 +23,23 @@ enum GameSessionStatus {
   ACTIVE
   COMPLETED
 }
-enum CommunityMemberRole { OWNER MODERATOR MEMBER }
-enum ReportTargetType { USER GAME COMMENT COMMUNITY }
-enum ReportStatus { OPEN REVIEWING RESOLVED DISMISSED }
+enum CommunityMemberRole {
+ OWNER
+ MODERATOR
+ MEMBER
+}
+enum ReportTargetType {
+ USER
+ GAME
+ COMMENT
+ COMMUNITY
+}
+enum ReportStatus {
+ OPEN
+ REVIEWING
+ RESOLVED
+ DISMISSED
+}
 model User {
   id           String    @id @default(uuid()) @db.Uuid
   email        String    @unique @db.VarChar(254)
