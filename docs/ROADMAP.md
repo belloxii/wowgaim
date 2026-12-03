@@ -32,7 +32,7 @@
 **Status: Implemented; CI verification pending.** Creator follows, idempotent game likes, comments, community creation and membership, creator-owned game sharing into communities, and authenticated content reporting for users, games, comments and communities. Reports are persisted for Phase 9 moderation review.
 
 ## Phase 8 — Notifications and search
-In-app notifications and unified search.
+**Status: Implemented; CI verification pending.** Persistent in-app notification inbox with unread counts, mark-one/read-all actions and activity notifications for follows, first-time likes, game comments, community joins and community game shares. Unified authenticated search returns public creator profiles, published games and communities. Search and notification screens are integrated into the app shell.
 
 ## Phase 9 — Moderation and hardening
 Reporting, admin workflows, rate limits, audit events and security hardening.
