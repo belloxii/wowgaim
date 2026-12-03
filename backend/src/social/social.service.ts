@@ -1,0 +1,62 @@
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuthenticatedUser } from '../auth/auth.types';
+
+@Injectable()
+export class SocialService {
+ constructor(private readonly prisma: PrismaService) {}
+ async follow(user:AuthenticatedUser,targetId:string) {
+  if(user.userId===targetId) throw new BadRequestException('You cannot follow yourself.');
+  if(!await this.prisma.user.findUnique({where:{id:targetId},select:{id:true}})) throw new NotFoundException('User not found.');
+  await this.prisma.follow.upsert({where:{followerId_followingId:{followerId:user.userId,followingId:targetId}},create:{followerId:user.userId,followingId:targetId},update:{}});
+  return {following:true};
+ }
+ async unfollow(user:AuthenticatedUser,targetId:string) { await this.prisma.follow.deleteMany({where:{followerId:user.userId,followingId:targetId}}); return {following:false}; }
+ async like(user:AuthenticatedUser,gameId:string,liked:boolean) {
+  const game=await this.prisma.game.findUnique({where:{id:gameId},select:{id:true,status:true}});
+  if(!game||game.status!=='PUBLISHED') throw new NotFoundException('Published game not found.');
+  if(liked) await this.prisma.gameLike.upsert({where:{gameId_userId:{gameId,userId:user.userId}},create:{gameId,userId:user.userId},update:{}});
+  else await this.prisma.gameLike.deleteMany({where:{gameId,userId:user.userId}});
+  return {liked,count:await this.prisma.gameLike.count({where:{gameId}})};
+ }
+ async comments(gameId:string) { return this.prisma.gameComment.findMany({where:{gameId,game:{status:'PUBLISHED'}},orderBy:{createdAt:'desc'},take:50,select:{id:true,body:true,createdAt:true,user:{select:{id:true,username:true,displayName:true,avatarUrl:true}}}}); }
+ async comment(user:AuthenticatedUser,gameId:string,body:string) {
+  const text=body.trim(); if(!text||text.length>1000) throw new BadRequestException('Comments must contain 1–1,000 characters.');
+  const game=await this.prisma.game.findUnique({where:{id:gameId},select:{id:true,status:true}});
+  if(!game||game.status!=='PUBLISHED') throw new NotFoundException('Published game not found.');
+  return this.prisma.gameComment.create({data:{gameId,userId:user.userId,body:text},select:{id:true,body:true,createdAt:true,user:{select:{id:true,username:true,displayName:true,avatarUrl:true}}}});
+ }
+ async createCommunity(user:AuthenticatedUser,dto:{name:string;slug:string;description:string}) {
+  const slug=dto.slug.toLowerCase().trim().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+  if(slug.length<3||slug.length>48) throw new BadRequestException('Community slug must be 3–48 characters.');
+  return this.prisma.community.create({data:{ownerId:user.userId,name:dto.name.trim(),slug,description:dto.description.trim(),members:{create:{userId:user.userId,role:'OWNER'}}},include:{owner:{select:{username:true,displayName:true}},_count:{select:{members:true,games:true}}}});
+ }
+ async communities(user:AuthenticatedUser) {
+  return this.prisma.community.findMany({orderBy:{createdAt:'desc'},take:50,include:{owner:{select:{username:true,displayName:true}},_count:{select:{members:true,games:true}},members:{where:{userId:user.userId},select:{id:true,role:true}}}});
+ }
+ async community(user:AuthenticatedUser,slug:string) {
+  const item=await this.prisma.community.findUnique({where:{slug},include:{owner:{select:{username:true,displayName:true}},_count:{select:{members:true,games:true}},members:{where:{userId:user.userId},select:{id:true,role:true}},games:{orderBy:{addedAt:'desc'},take:40,include:{game:{select:{id:true,code:true,title:true,description:true,category:true,format:true,creator:{select:{username:true,displayName:true}},_count:{select:{likes:true,comments:true,participants:true}}}}}}}});
+  if(!item) throw new NotFoundException('Community not found.'); return item;
+ }
+ async membership(user:AuthenticatedUser,slug:string,join:boolean) {
+  const item=await this.prisma.community.findUnique({where:{slug},select:{id:true}});
+  if(!item) throw new NotFoundException('Community not found.');
+  if(join) await this.prisma.communityMember.upsert({where:{communityId_userId:{communityId:item.id,userId:user.userId}},create:{communityId:item.id,userId:user.userId},update:{}});
+  else await this.prisma.communityMember.deleteMany({where:{communityId:item.id,userId:user.userId,role:{not:'OWNER'}}});
+  return {joined:join};
+ }
+ async addGame(user:AuthenticatedUser,slug:string,gameId:string) {
+  const item=await this.prisma.community.findUnique({where:{slug},include:{members:{where:{userId:user.userId},select:{id:true}}}});
+  if(!item) throw new NotFoundException('Community not found.');
+  if(!item.members.length) throw new ForbiddenException('Join this community before sharing a game.');
+  const game=await this.prisma.game.findUnique({where:{id:gameId},select:{id:true,status:true,creatorId:true}});
+  if(!game||game.status!=='PUBLISHED') throw new NotFoundException('Published game not found.');
+  if(game.creatorId!==user.userId) throw new ForbiddenException('Only the creator can share this game.');
+  await this.prisma.communityGame.upsert({where:{communityId_gameId:{communityId:item.id,gameId}},create:{communityId:item.id,gameId},update:{}});
+  return {shared:true};
+ }
+ async report(user:AuthenticatedUser,dto:{targetType:'USER'|'GAME'|'COMMENT'|'COMMUNITY';targetId:string;reason:string;details?:string}) {
+  if(dto.details&&dto.details.length>1000) throw new BadRequestException('Report details are too long.');
+  return this.prisma.contentReport.create({data:{reporterId:user.userId,targetType:dto.targetType,targetId:dto.targetId,reason:dto.reason.trim(),details:dto.details?.trim()||null},select:{id:true,status:true,createdAt:true}});
+ }
+}
