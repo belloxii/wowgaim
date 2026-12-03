@@ -66,7 +66,7 @@ export default function CreateGamePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const payload = { title, description, category, format, questionCount, totalDurationSeconds: duration,
-        questions: questions.map((q) => ({ ...q, options: q.options })) };
+        questions: questions.map((q) => ({ prompt: q.prompt, options: q.options, explanation: q.explanation || undefined, ...(q.imageUrl.trim() ? { imageUrl: q.imageUrl.trim() } : {}) })) };
       const saved = gameId
         ? await request<Game>(`/games/${gameId}`, { method: "PATCH", body: JSON.stringify(payload) })
         : await request<Game>("/games", { method: "POST", body: JSON.stringify(payload) });
