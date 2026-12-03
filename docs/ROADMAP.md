@@ -29,7 +29,7 @@
 **Status: Implemented; CI green.** Authenticated Socket.IO room events, live waiting-room roster updates, a QR-enabled host display, host-only live leaderboard, scheduled starts with server-authoritative countdown, explicit start-now override confirmation and polling fallback. Pause/resume and multi-host moderation remain later work. Real-world two-account/projector smoke testing remains part of launch validation.
 
 ## Phase 7 — Social and communities
-Follows, likes, comments, communities and moderation workflows.
+**Status: Implemented; CI verification pending.** Creator follows, idempotent game likes, comments, community creation and membership, creator-owned game sharing into communities, and authenticated content reporting for users, games, comments and communities. Reports are persisted for Phase 9 moderation review.
 
 ## Phase 8 — Notifications and search
 In-app notifications and unified search.
