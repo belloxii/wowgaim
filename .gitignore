@@ -7,13 +7,6 @@ coverage/
 *.tsbuildinfo
 npm-debug.log*
 
-# Java / Maven
-target/
-!.mvn/wrapper/maven-wrapper.jar
-*.class
-*.jar
-hs_err_pid*
-
 # Local environment and secrets
 .env
 .env.*

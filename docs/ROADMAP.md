@@ -1,100 +1,103 @@
-# WOWgAIm — Delivery Roadmap
+# WOWgAIm — Development Roadmap
 
-The roadmap is dependency-driven. Each phase ends with tests, documentation updates and a reviewable GitHub commit. Do not start a dependent phase while critical tests in the previous phase are failing.
+This roadmap follows the Complete PRD v1.0 and the observed Base44 prototype. The first release prioritizes a reliable create → share → play → results loop. Advanced real-time multiplayer, communities, chat, AI generation and monetization are staged capabilities.
 
-## Phase 0 — Product and engineering foundation
-- [x] Establish product vision and initial requirements.
-- [x] Document architecture and delivery phases.
-- [ ] Add repository conventions, CI and environment examples.
-- [ ] Create frontend and backend runnable skeletons.
-- [ ] Add local PostgreSQL development setup.
-- [ ] Add health checks and baseline tests.
+## Phase 1 — Platform foundation, identity and application shell
+- [x] Standardize the repository on TypeScript/JavaScript.
+- [x] Establish Next.js frontend and NestJS API.
+- [x] Add PostgreSQL, Prisma schema and migration workflow.
+- [x] Add CI checks and environment examples.
+- [ ] Registration, login, logout and refresh-session rotation.
+- [ ] Current-user endpoint and profile update.
+- [ ] Responsive authenticated app shell reflecting Base44 navigation and dark/neon-lime visual language.
+- [ ] API validation, authentication boundaries and baseline tests.
 
-**Exit:** clean clone can run frontend and backend locally; CI is green.
-
-## Phase 1 — Identity, profiles and application shell
-- Registration, login, logout and current-user endpoint.
-- Secure password storage and authorization.
-- User profile and username uniqueness.
-- Responsive navigation and WOWgAIm visual system.
-- Protected route behaviour and API error handling.
-
-**Exit:** a user can register, sign in, maintain a profile and navigate the app.
+**Exit:** a clean setup runs web, API and database; a user can register, sign in, refresh a session, update a profile and sign out; backend and frontend checks pass.
 
 ## Phase 2 — Game creation and publication
 - Three-step builder: Details → Questions → Publish.
-- Select question count and total duration before authoring questions.
-- Automatic per-question time allocation with remainder distribution.
-- Four-option multiple-choice questions, correct answer and explanation.
-- Add/remove/reorder questions and validate question count.
-- Preview, publish, public game code and share URL.
-- AI question drafting behind a provider abstraction; creator review required.
+- Support Quick Fire, Quiz, Image Challenge and Emoji Guess.
+- Choose question count and total duration before authoring questions.
+- Allocate integer question timers; distribute remainder seconds to earliest questions.
+- Edit, add, remove and reorder questions; select correct answers and explanations.
+- Validate questions and preview rules before publishing.
+- Generate public game code, share URL and QR code.
+- AI question drafting remains optional and creator-reviewed.
 
-**Exit:** creator can publish a valid game and retrieve its public game details.
+**Exit:** creator can publish a valid game and retrieve its public details.
 
 ## Phase 3 — Joining, waiting room and gameplay
-- Prominent Join game entry point.
-- Manual code entry, direct link and QR route.
-- Waiting room with live participant list.
-- Scheduled countdown and confirmed immediate-start override.
-- Server-controlled question/game timers.
-- Answer submission, duplicate prevention and deadline enforcement.
-- Brief answer reveal and automatic next question.
+- Join by code, direct link and QR.
+- Waiting room with game details, host, code, QR and player list.
+- Server-authoritative scheduled start and host immediate-start confirmation.
+- Gameplay, timers, answer submission, duplicate prevention and deadline enforcement.
 - Reconnect and state resynchronization.
+- Brief server-controlled answer reveal between questions.
 
 **Exit:** multiple test users can complete a game under server-authoritative rules.
 
-## Phase 4 — Host display, leaderboard and results
-- Dedicated responsive big-screen mode.
-- Live player arrivals and leaderboard updates.
-- Host start/pause/end controls as permitted by lifecycle.
-- Provisional and final ranking.
-- Results summary, achievements and question review.
-- Shareable result card.
+## Phase 4 — Results, competition and big-screen host mode
+- Dedicated responsive host display for waiting room, question, reveal and completion.
+- Server-calculated score, winner rules and rankings.
+- Result summary and question-by-question review.
+- XP, levels, streaks and achievements.
+- Game and global leaderboard foundations.
 
 **Exit:** event host can run a complete game on a shared display and players receive reproducible results.
 
-## Phase 5 — Social discovery and creator growth
-- Home feed and categories.
-- Search games and creators.
-- Creator profiles and follow.
-- Likes, comments, reposts and reporting.
-- Share links and QR codes.
-- Basic notifications.
+## Phase 5 — Social feed and discovery
+- Feed tabs: For You, Following, Trending, Live and Upcoming.
+- Categories, search and game discovery.
+- Creator profiles, follow/unfollow and hosted games.
+- Likes, comments, reports and social sharing.
+- Shareable result cards and basic notifications.
 
-**Exit:** players can discover a game, play it and follow/share the creator.
+**Exit:** players can discover a game, play, follow/share the creator and return through social discovery.
 
-## Phase 6 — Communities and platform operations
+## Phase 6 — Scheduled and live experiences
+- Scheduled games, registration windows and capacity limits.
+- Live rooms, Socket.IO events and live leaderboard updates.
+- Host controls, reconnect handling and big-screen polish.
+- Chat and richer live formats.
+
+**Exit:** hosts can reliably run a live event with multiple connected players.
+
+## Phase 7 — Communities and platform operations
 - Community creation, discovery, membership and roles.
-- Community feed and community games.
-- Admin dashboard, user/game moderation and report queue.
-- Audit logs and operational metrics.
+- Community feeds, games and leaderboards.
+- Admin dashboard, reports, user/game moderation and audit logs.
 
-**Exit:** basic community and moderation operations are usable.
+**Exit:** community and moderation operations are usable.
 
-## Phase 7 — Hardening and public pilot
-- Security review and abuse/rate-limit tests.
-- Load and reconnect tests for game rooms.
-- Accessibility and responsive QA.
-- Backup/restore and production observability.
-- Terms, privacy, community rules and support flows.
-- Staging and production deployment.
-- Pilot with a small group of creators and event hosts.
+## Phase 8 — AI and advanced game formats
+- Prompt-based AI game generation with creator review.
+- Question-bank generation from PDF, Word, notes and presentations.
+- Teams, tournaments, elimination, best-answer and community-vote formats.
+- AI-assisted moderation and recommendations.
 
-**Exit:** release checklist signed off; no unresolved critical/high severity defects.
+**Exit:** creators can safely use AI-assisted workflows and advanced game formats.
 
-## Later releases (not MVP blockers)
-- Teams, tournaments, elimination and richer live formats.
-- AI ingestion from PDFs, Word documents, slides and notes.
-- Creator analytics and verified organizations.
-- Sponsored campaigns and event packages.
-- School/organization experiences.
-- Monetary prizes, wallet and withdrawals only after legal and payment compliance review.
+## Phase 9 — Security, reliability and public pilot
+- Anti-cheat, abuse/rate-limit tests, suspicious activity detection and auditability.
+- Load, reconnect, accessibility and responsive QA.
+- Backup/restore, observability and operational runbooks.
+- Legal pages, privacy controls, support and production deployment.
+- Pilot with founding hosts in Ilorin/Nigeria.
 
-## Definition of done for every phase
-1. Acceptance criteria met.
-2. Backend and frontend tests pass.
-3. Lint, type checks and build pass.
-4. No secrets or local-only configuration committed.
-5. API and product documentation updated.
-6. Changes pushed to the repository with a clear commit message.
+**Exit:** no unresolved critical/high severity defects and pilot release checklist signed off.
+
+## Phase 10 — Events, brands and monetization
+- Event mode, sponsor branding and event analytics.
+- Business/brand dashboards and creator analytics.
+- Sponsored games and campaign measurement.
+- Wallet, monetary prizes and withdrawals only after separate legal, regulatory and payment-provider review.
+
+**Exit:** monetization capabilities are released only with compliant funding, ledger, settlement and dispute processes.
+
+## Definition of done
+1. Acceptance criteria and edge cases met.
+2. Backend/frontend tests, lint, type checks and builds pass.
+3. No secrets or local-only credentials committed.
+4. API and product documentation updated.
+5. Changes pushed with a clear commit message.
+6. No feature is called complete until verified in a running environment.

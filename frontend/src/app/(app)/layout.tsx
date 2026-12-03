@@ -1,0 +1,3 @@
+import type { ReactNode } from "react";
+import { ProtectedShell } from "@/components/auth/protected-shell";
+export default function AppLayout({ children }: { children: ReactNode }) { return <ProtectedShell>{children}</ProtectedShell>; }

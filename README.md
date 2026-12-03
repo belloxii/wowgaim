@@ -1,28 +1,34 @@
 # WOWgAIm
 
-**Create. Play. Compete.** A social gaming platform where people create, share, join and compete in interactive games.
+**Create. Play. Compete.** — Where games become social.
 
-## Stack
-- Web: Next.js, React, TypeScript, Tailwind CSS
-- API: NestJS, TypeScript
-- Data: PostgreSQL, Prisma ORM and Prisma Migrate
-- Real-time: Socket.IO / NestJS WebSocket Gateway
-- Jobs/cache: Redis + BullMQ as required
-- Tests: Jest, Supertest, React Testing Library
+WOWgAIm is a social gaming platform where anyone can create, discover, share, host and compete in interactive games and challenges. The product direction is based on the Complete PRD v1.0 and the working Base44 prototype.
+
+## Technology
+- Frontend: Next.js 15, React 19, TypeScript and Tailwind CSS
+- Backend: NestJS 10 and TypeScript
+- Database: PostgreSQL 16, Prisma ORM and Prisma Migrate
+- Authentication: short-lived JWT access tokens + rotating HttpOnly refresh cookies
+- Real-time: Socket.IO / NestJS WebSocket Gateway in the live-game phase
 - Runtime: Node.js 22 LTS
 
-## Monorepo
-- `frontend/` — Next.js web application
-- `backend/` — NestJS API
+## Repository
+- `frontend/` — responsive Next.js application
+- `backend/` — NestJS API and Prisma schema/migrations
 - `infra/` — local PostgreSQL and Redis
-- `docs/` — product, architecture, API and delivery decisions
+- `docs/` — PRD, architecture, API contract, roadmap and decisions
 
-See [Development Guide](docs/DEVELOPMENT.md), [PRD](docs/PRD.md), [Architecture](docs/ARCHITECTURE.md) and [Roadmap](docs/ROADMAP.md).
+## Local development
+1. Install Node.js 22 and Docker.
+2. Start PostgreSQL: `docker compose -f infra/docker-compose.yml up -d postgres`.
+3. Copy `backend/.env.example` to `backend/.env` and set a unique `JWT_ACCESS_SECRET`.
+4. In `backend/`: `npm install && npx prisma generate && npx prisma migrate dev && npm run start:dev`.
+5. Copy `frontend/.env.example` to `frontend/.env.local`.
+6. In `frontend/`: `npm install && npm run dev`.
 
-## Principles
-1. Make creating a playable game fast.
-2. Make joining frictionless: discovery, code, link or QR.
-3. Keep timing, answer validation and scoring server-authoritative.
-4. Make games social and shareable.
-5. Support live events and big-screen host mode.
-6. Ship tested increments; never claim a feature is complete until verified.
+Web: http://localhost:3000  
+API: http://localhost:4000/api/v1  
+OpenAPI: http://localhost:4000/api/docs  
+Health: http://localhost:4000/api/v1/health
+
+See [Development Roadmap](docs/ROADMAP.md) and [Development Guide](docs/DEVELOPMENT.md). Every phase must pass tests, lint, type checks and build before being marked complete.

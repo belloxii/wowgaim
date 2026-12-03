@@ -1,55 +1,12 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-:root {
-  color-scheme: dark;
-  --background: #090b0a;
-  --foreground: #f5f7f3;
-  --muted: #929b93;
-  --accent: #c7f36b;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  min-height: 100%;
-  background: var(--background);
-}
-
-body {
-  min-height: 100vh;
-  margin: 0;
-  background:
-    radial-gradient(ellipse at 50% -20%, rgba(199, 243, 107, 0.09), transparent 42%),
-    var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
-
-::selection {
-  background: rgba(199, 243, 107, 0.28);
-  color: white;
-}
-
-.surface {
-  border: 1px solid #242b26;
-  background: rgba(17, 21, 18, 0.82);
-  border-radius: 1.25rem;
-}
-
-.text-muted {
-  color: var(--muted);
-}
-
-.focus-ring:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
+:root { color-scheme: dark; --background: #090b0a; --foreground: #f5f7f3; --muted: #929b93; --accent: #c7f36b; }
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--background); }
+body { min-height: 100vh; margin: 0; background: radial-gradient(ellipse at 50% -20%, rgba(199, 243, 107, 0.09), transparent 42%), var(--background); color: var(--foreground); font-family: Arial, Helvetica, sans-serif; }
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { background: rgba(199, 243, 107, 0.28); color: white; }
+.surface { border: 1px solid #242b26; background: rgba(17, 21, 18, 0.82); border-radius: 1.25rem; }
+.text-muted { color: var(--muted); }
+.focus-ring:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
