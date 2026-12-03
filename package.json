@@ -23,7 +23,8 @@
     "test": "npm test --workspace=backend -- --runInBand",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d postgres",
-    "infra:down": "docker compose -f infra/docker-compose.yml down"
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "postinstall": "npm run prisma:generate"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
