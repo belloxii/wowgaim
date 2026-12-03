@@ -40,6 +40,13 @@ enum ReportStatus {
  RESOLVED
  DISMISSED
 }
+enum NotificationType {
+ FOLLOW
+ GAME_LIKE
+ GAME_COMMENT
+ COMMUNITY_JOIN
+ COMMUNITY_GAME_SHARED
+}
 model User {
   id           String    @id @default(uuid()) @db.Uuid
   email        String    @unique @db.VarChar(254)
@@ -62,6 +69,8 @@ model User {
   gameLikes GameLike[]
   gameComments GameComment[]
   submittedReports ContentReport[]
+  notificationsReceived Notification[] @relation("NotificationRecipient")
+  notificationsSent Notification[] @relation("NotificationActor")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
@@ -296,4 +305,22 @@ model ContentReport {
  reporter User @relation(fields:[reporterId],references:[id],onDelete:Cascade)
  @@index([status,createdAt])
  @@index([targetType,targetId])
+}
+
+model Notification {
+ id String @id @default(uuid()) @db.Uuid
+ recipientId String @db.Uuid
+ actorId String? @db.Uuid
+ type NotificationType
+ title String @db.VarChar(120)
+ body String @db.VarChar(300)
+ entityType String? @db.VarChar(30)
+ entityId String? @db.Uuid
+ linkUrl String? @db.VarChar(500)
+ readAt DateTime?
+ createdAt DateTime @default(now())
+ recipient User @relation("NotificationRecipient",fields:[recipientId],references:[id],onDelete:Cascade)
+ actor User? @relation("NotificationActor",fields:[actorId],references:[id],onDelete:SetNull)
+ @@index([recipientId,readAt,createdAt])
+ @@index([actorId,createdAt])
 }
