@@ -25,6 +25,9 @@ export class GamesService {
       if (questions.length > dto.questionCount) throw new BadRequestException('You have added more questions than the selected question count.');
       questions.forEach((question, index) => {
         if (!question.prompt?.trim()) throw new BadRequestException(`Question ${index + 1} needs question text.`);
+        if (dto.format === GameFormat.IMAGE_CHALLENGE && !question.imageUrl?.trim()) {
+          throw new BadRequestException(`Question ${index + 1} needs an image URL for an Image Challenge.`);
+        }
         if (!Array.isArray(question.options) || question.options.length !== 4) throw new BadRequestException(`Question ${index + 1} must have exactly four options.`);
         if (question.options.some((option) => !option.text?.trim())) throw new BadRequestException(`All four options in question ${index + 1} must have text.`);
         if (question.options.filter((option) => option.isCorrect === true).length !== 1) throw new BadRequestException(`Question ${index + 1} must have exactly one correct answer.`);
@@ -50,6 +53,7 @@ export class GamesService {
         creatorId: user.userId, title: dto.title.trim(), description: dto.description.trim(),
         category: dto.category.trim(), format: dto.format, questionCount: dto.questionCount,
         totalDurationSeconds: dto.totalDurationSeconds,
+        winnerRule: dto.format === GameFormat.QUICK_FIRE ? 'FASTEST_CORRECT' : 'HIGHEST_SCORE_THEN_FASTEST',
         ...(dto.questions?.length ? { questions: { create: this.questionCreateInput(dto.questions, durations) } } : {}),
       },
       include: gameInclude,
