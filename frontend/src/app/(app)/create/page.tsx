@@ -79,7 +79,7 @@ export default function CreateGamePage() {
         : await request<Game>("/games", { method: "POST", body: JSON.stringify(payload) });
       setGameId(saved.id); setQuestions(saved.questions.map((q) => ({ prompt: q.prompt, explanation: q.explanation ?? "", imageUrl: "",
         options: q.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect })) })));
-      setStep(nextStep); setNotice("Draft saved."); await loadGames(); return true;
+      setStep(nextStep); setNotice("Draft saved."); setGames(await request<Game[]>("/games/mine")); return true;
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to save your draft."); return false; }
     finally { setBusy(false); }
   };
@@ -88,7 +88,7 @@ export default function CreateGamePage() {
     setBusy(true); setError("");
     try {
       const result = await request<Game>(`/games/${gameId}/publish`, { method: "POST" });
-      setPublished(result); setNotice("Your game is published."); await loadGames();
+      setPublished(result); setNotice("Your game is published."); setGames(await request<Game[]>("/games/mine"));
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to publish this game."); }
     finally { setBusy(false); }
   };
