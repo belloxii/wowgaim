@@ -15,6 +15,7 @@ export default function LiveHostPage() {
   const params = useParams<{ code: string }>();
   const code = (params.code ?? "").toUpperCase();
   const { request, user, accessToken } = useAuth();
+  const username = user?.username;
   const [game, setGame] = useState<PublicGame | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [board, setBoard] = useState<Board | null>(null);
@@ -26,7 +27,7 @@ export default function LiveHostPage() {
     try {
       const found = await request<PublicGame>("/games/code/" + encodeURIComponent(code));
       setGame(found); setError("");
-      if (user?.username !== found.creator.username) { setSnapshot(null); setBoard(null); return; }
+      if (username !== found.creator.username) { setSnapshot(null); setBoard(null); return; }
       try {
         const state = await request<Snapshot>("/games/" + found.id + "/session");
         setSnapshot(state); setRemaining(state.remainingMs);
@@ -38,16 +39,16 @@ export default function LiveHostPage() {
         else { setError(message || "Unable to load the live session."); }
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load the host display."); }
-  }, [code, request, user?.username]);
+  }, [code, request, username]);
 
   useEffect(() => {
-    void load();
+    const initialTimer = window.setTimeout(() => { void load(); }, 0);
     const timer = window.setInterval(() => { void load(); }, 2000);
     const apiOrigin = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1").replace("/api/v1", "");
     const socket = accessToken ? io(apiOrigin + "/live", { auth: { token: accessToken }, transports: ["websocket", "polling"] }) : null;
     socket?.on("connect", () => socket.emit("room:join", { code }));
     socket?.on("game:updated", () => { void load(); });
-    return () => { window.clearInterval(timer); socket?.disconnect(); };
+    return () => { window.clearTimeout(initialTimer); window.clearInterval(timer); socket?.disconnect(); };
   }, [accessToken, code, load]);
 
   useEffect(() => {
