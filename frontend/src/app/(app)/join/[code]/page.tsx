@@ -14,7 +14,7 @@ export default function JoinGamePage() {
   const [error,setError]=useState("");
   const [joined,setJoined]=useState(false);
   const load=useCallback(async()=>{try{setGame(await request<PublicGame>("/games/code/"+encodeURIComponent(code)));setError("");}catch(e){setError(e instanceof Error?e.message:"This game could not be found.");}},[code,request]);
-  useEffect(()=>{if(code)void load();},[code,load]);
+  useEffect(()=>{let active=true;const fetchGame=async()=>{try{const result=await request<PublicGame>("/games/code/"+encodeURIComponent(code));if(active){setGame(result);setError("");}}catch(e){if(active)setError(e instanceof Error?e.message:"This game could not be found.");}};if(code)void fetchGame();return()=>{active=false;};},[code,request]);
   const join=async()=>{setBusy(true);setError("");try{await request("/games/code/"+encodeURIComponent(code)+"/join",{method:"POST"});setJoined(true);await load();}catch(e){setError(e instanceof Error?e.message:"Unable to join this game.");}finally{setBusy(false);}};
   if(!game&&!error)return <p className="py-16 text-center text-sm text-muted">Finding your game…</p>;
   if(!game)return <section className="surface mx-auto max-w-xl p-7 text-center"><h1 className="text-2xl font-black">Game not found</h1><p className="mt-2 text-sm text-muted">{error}</p><Link href="/home" className="mt-5 inline-block rounded-xl bg-lime px-5 py-3 font-bold text-ink">Back to discovery</Link></section>;
