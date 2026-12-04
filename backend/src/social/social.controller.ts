@@ -1,13 +1,13 @@
 import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { Request } from 'express';
 import { AccessTokenGuard } from '../auth/access-token.guard';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { SocialService } from './social.service';
 class CommunityDto { @IsString() @MinLength(2) @MaxLength(80) name!:string; @IsString() @MinLength(3) @MaxLength(48) slug!:string; @IsString() @MaxLength(500) description!:string; }
 class CommentDto { @IsString() @MinLength(1) @MaxLength(1000) body!:string; }
-class ReportDto { @IsIn(['USER','GAME','COMMENT','COMMUNITY']) targetType!: 'USER'|'GAME'|'COMMENT'|'COMMUNITY'; @IsString() targetId!:string; @IsString() @MinLength(3) @MaxLength(80) reason!:string; @IsOptional() @IsString() @MaxLength(1000) details?:string; }
+class ReportDto { @IsIn(['USER','GAME','COMMENT','COMMUNITY']) targetType!: 'USER'|'GAME'|'COMMENT'|'COMMUNITY'; @IsUUID() targetId!:string; @IsString() @MinLength(3) @MaxLength(80) reason!:string; @IsOptional() @IsString() @MaxLength(1000) details?:string; }
 @ApiTags('social and communities') @ApiBearerAuth() @UseGuards(AccessTokenGuard) @Controller()
 export class SocialController {
  constructor(private readonly social:SocialService){}
