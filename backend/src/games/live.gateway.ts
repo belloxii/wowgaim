@@ -30,7 +30,10 @@ export class LiveGateway implements OnGatewayConnection, OnGatewayDisconnect {
         secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
       });
       if (!payload.sub) { client.disconnect(true); return; }
+      const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: { isSuspended: true } });
+      if (!user || user.isSuspended) { client.disconnect(true); return; }
       client.data.userId = payload.sub;
+      await client.join(this.userRoom(payload.sub));
     } catch {
       client.disconnect(true);
     }
@@ -46,8 +49,8 @@ export class LiveGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.emit('room:error', { message: 'A valid game code and access token are required.' });
       return;
     }
-    const game = await this.prisma.game.findUnique({ where: { code }, select: { id: true, creatorId: true } });
-    if (!game) { client.emit('room:error', { message: 'Game not found.' }); return; }
+    const game = await this.prisma.game.findUnique({ where: { code }, select: { id: true, creatorId: true, status: true } });
+    if (!game || game.status !== 'PUBLISHED') { client.emit('room:error', { message: 'Game is unavailable.' }); return; }
     const isHost = game.creatorId === userId;
     if (!isHost) {
       const participant = await this.prisma.gameParticipant.findUnique({
@@ -59,9 +62,14 @@ export class LiveGateway implements OnGatewayConnection, OnGatewayDisconnect {
     client.emit('room:joined', { gameId: game.id, isHost });
   }
 
+  disconnectUser(userId: string) { this.server?.in(this.userRoom(userId)).disconnectSockets(true); }
+
+  disconnectGame(gameId: string) { this.server?.in(this.room(gameId)).disconnectSockets(true); }
+
   notifyGame(gameId: string, type: 'ROSTER_UPDATED' | 'SESSION_STARTED' | 'ANSWER_SUBMITTED' | 'SESSION_COMPLETED') {
     this.server?.to(this.room(gameId)).emit('game:updated', { type, occurredAt: new Date().toISOString() });
   }
 
   private room(gameId: string) { return 'game:' + gameId; }
+  private userRoom(userId: string) { return 'user:' + userId; }
 }
