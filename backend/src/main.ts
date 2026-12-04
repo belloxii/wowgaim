@@ -9,6 +9,8 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix('api/v1');
   const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
   if (Number.isInteger(trustedProxyHops) && trustedProxyHops > 0) app.set('trust proxy', trustedProxyHops);
+  app.use(cookieParser());
+  app.enableCors({ origin: (process.env.FRONTEND_URL ?? 'http://localhost:3000').split(','), credentials: true });
   // Lightweight per-process protection; use a shared Redis store before horizontal scaling.
   const buckets = new Map<string, { count: number; resetAt: number }>();
   app.use((request: { path?: string; url?: string; ip?: string; socket?: { remoteAddress?: string } }, response: { setHeader: (name: string, value: string) => void; status: (code: number) => { json: (body: unknown) => void } }, next: () => void) => {
@@ -24,8 +26,6 @@ async function bootstrap(): Promise<void> {
     if (buckets.size > 10_000) for (const [entry, value] of buckets) if (value.resetAt <= now) buckets.delete(entry);
     next();
   });
-  app.use(cookieParser());
-  app.enableCors({ origin: (process.env.FRONTEND_URL ?? 'http://localhost:3000').split(','), credentials: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
   const swagger = new DocumentBuilder().setTitle('WOWgAIm API').setDescription('API for the WOWgAIm social gaming platform').setVersion('1.0').addBearerAuth().build();
   SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, swagger));
