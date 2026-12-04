@@ -46,10 +46,11 @@ export class GameSessionsService {
 
   async startNow(user: AuthenticatedUser, gameId: string) {
     const session = await this.prisma.gameSession.findUnique({
-      where: { gameId }, include: { game: { select: { creatorId: true } } },
+      where: { gameId }, include: { game: { select: { creatorId: true, status: true } } },
     });
     if (!session) throw new NotFoundException('This game has not been scheduled or started.');
     if (session.game.creatorId !== user.userId) throw new ForbiddenException('Only the game host can start this game.');
+    if (session.game.status !== GameStatus.PUBLISHED) throw new ForbiddenException('This game has been suspended.');
     if (session.status !== GameSessionStatus.ACTIVE) throw new ConflictException('This game has already finished.');
     const now = new Date();
     if (session.startedAt.getTime() > now.getTime()) {
@@ -65,6 +66,7 @@ export class GameSessionsService {
   async getState(user: AuthenticatedUser, gameId: string) {
     const session = await this.prisma.gameSession.findUnique({ where: { gameId }, include: sessionInclude });
     if (!session) throw new NotFoundException('This game has not started yet.');
+    if (session.game.status !== GameStatus.PUBLISHED) throw new ForbiddenException('This game has been suspended.');
     const participant = await this.prisma.gameParticipant.findUnique({
       where: { gameId_userId: { gameId, userId: user.userId } },
     });
@@ -149,6 +151,7 @@ export class GameSessionsService {
   async submitAnswer(user: AuthenticatedUser, gameId: string, dto: SubmitAnswerDto) {
     const session = await this.prisma.gameSession.findUnique({ where: { gameId }, include: sessionInclude });
     if (!session) throw new NotFoundException('This game has not started yet.');
+    if (session.game.status !== GameStatus.PUBLISHED) throw new ForbiddenException('This game has been suspended.');
     if (session.status !== GameSessionStatus.ACTIVE) throw new ConflictException('This game has already finished.');
     const participant = await this.prisma.gameParticipant.findUnique({ where: { gameId_userId: { gameId, userId: user.userId } } });
     if (!participant) throw new ForbiddenException('Join this game before submitting an answer.');
