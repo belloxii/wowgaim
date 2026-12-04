@@ -37,6 +37,7 @@ export class AuthService {
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
       throw new UnauthorizedException('Invalid email/username or password.');
     }
+    if (user.isSuspended) throw new UnauthorizedException('This account has been suspended.');
     return this.createSession({
       id: user.id, email: user.email, username: user.username, displayName: user.displayName,
       avatarUrl: user.avatarUrl, bio: user.bio, createdAt: user.createdAt,
