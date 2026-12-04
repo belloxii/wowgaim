@@ -8,5 +8,5 @@ import { GameSessionsController } from './game-sessions.controller';
 import { GameSessionsService } from './game-sessions.service';
 import { GamesTimingController } from './games-timing.controller';
 
-@Module({ imports: [AuthModule], controllers: [GamesController, GamesTimingController, DiscoveryController, GameSessionsController], providers: [GamesService, GameSessionsService, LiveGateway] })
+@Module({ imports: [AuthModule], controllers: [GamesController, GamesTimingController, DiscoveryController, GameSessionsController], providers: [GamesService, GameSessionsService, LiveGateway], exports: [LiveGateway] })
 export class GamesModule {}
