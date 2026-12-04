@@ -19,7 +19,7 @@ export class UsersController {
     const authUser = request.user as AuthenticatedUser;
     return this.prisma.user.findUniqueOrThrow({
       where: { id: authUser.userId },
-      select: { id: true, email: true, username: true, displayName: true, avatarUrl: true, bio: true, xpTotal: true, createdAt: true },
+      select: { id: true, email: true, username: true, displayName: true, avatarUrl: true, bio: true, role: true, xpTotal: true, createdAt: true },
     });
   }
 
@@ -30,7 +30,7 @@ export class UsersController {
     return this.prisma.user.update({
       where: { id: authUser.userId },
       data: dto,
-      select: { id: true, email: true, username: true, displayName: true, avatarUrl: true, bio: true, createdAt: true },
+      select: { id: true, email: true, username: true, displayName: true, avatarUrl: true, bio: true, role: true, createdAt: true },
     });
   }
 }
