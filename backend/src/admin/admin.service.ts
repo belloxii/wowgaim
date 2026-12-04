@@ -14,6 +14,7 @@ export class AdminService {
     return { users, games, reports, openReports };
   }
   async listReports(status?: ReportStatus) {
+    if (status && !['OPEN','REVIEWING','RESOLVED','DISMISSED'].includes(status)) throw new BadRequestException('Invalid report status filter.');
     return this.prisma.contentReport.findMany({
       where: status ? {status} : undefined, orderBy:{createdAt:'asc'}, take:100,
       include:{reporter:{select:{id:true,username:true,displayName:true}},},
