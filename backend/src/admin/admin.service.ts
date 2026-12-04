@@ -2,10 +2,11 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { Prisma, ReportStatus } from '@prisma/client';
+import { LiveGateway } from '../games/live.gateway';
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly live: LiveGateway) {}
   async overview() {
     const [users,games,reports,openReports] = await Promise.all([
       this.prisma.user.count(), this.prisma.game.count(), this.prisma.contentReport.count(),
@@ -34,6 +35,7 @@ export class AdminService {
     if(target.role==='ADMIN') throw new BadRequestException('Administrator accounts cannot be suspended through this workflow.');
     await this.prisma.user.update({where:{id:userId},data:{isSuspended:true,suspendedAt:new Date(),suspensionReason:reason}});
     await this.prisma.session.updateMany({where:{userId,revokedAt:null},data:{revokedAt:new Date()}});
+    this.live.disconnectUser(userId);
     await this.audit(actor.userId,'USER_SUSPENDED','USER',userId,{reason});
     return {suspended:true};
   }
@@ -49,6 +51,7 @@ export class AdminService {
     if(!game) throw new NotFoundException('Game not found.');
     if(game.status==='SUSPENDED') return {suspended:true};
     await this.prisma.game.update({where:{id:gameId},data:{status:'SUSPENDED'}});
+    this.live.disconnectGame(gameId);
     await this.audit(actor.userId,'GAME_SUSPENDED','GAME',gameId,{reason,previousStatus:game.status});
     return {suspended:true};
   }
