@@ -48,7 +48,7 @@ export class AuthService {
     if (!refreshToken) throw new UnauthorizedException('Refresh session is missing.');
     const existing = await this.prisma.session.findUnique({ where: { tokenHash: this.hashToken(refreshToken) }, include: { user: true } });
     const now = new Date();
-    if (!existing || existing.revokedAt || existing.expiresAt <= now) throw new UnauthorizedException('Refresh session is invalid or expired.');
+    if (!existing || existing.revokedAt || existing.expiresAt <= now || existing.user.isSuspended) throw new UnauthorizedException('Refresh session is invalid or expired.');
 
     const nextRefreshToken = this.newRefreshToken();
     await this.prisma.$transaction(async (tx) => {
