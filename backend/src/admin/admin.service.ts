@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedUser } from '../auth/auth.types';
-import { ReportStatus, ReportTargetType } from '@prisma/client';
+import { ReportStatus } from '@prisma/client';
 
 @Injectable()
 export class AdminService {
