@@ -9,7 +9,7 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix('api/v1');
   // Lightweight per-process protection; use a shared Redis store before horizontal scaling.
   const buckets = new Map<string, { count: number; resetAt: number }>();
-  app.use((request: any, response: any, next: () => void) => {
+  app.use((request: { path?: string; url?: string; ip?: string; socket?: { remoteAddress?: string } }, response: { setHeader: (name: string, value: string) => void; status: (code: number) => { json: (body: unknown) => void } }, next: () => void) => {
     const now = Date.now();
     const route = request.path ?? request.url ?? '/';
     const authRoute = route.includes('/auth/login') || route.includes('/auth/register') || route.includes('/auth/refresh');
