@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedUser } from '../auth/auth.types';
-import { ReportStatus } from '@prisma/client';
+import { Prisma, ReportStatus } from '@prisma/client';
 
 @Injectable()
 export class AdminService {
@@ -54,7 +54,7 @@ export class AdminService {
   async auditLog() {
     return this.prisma.auditEvent.findMany({orderBy:{createdAt:'desc'},take:100,include:{actor:{select:{id:true,username:true,displayName:true}}}});
   }
-  private async audit(actorId:string,action:string,targetType:string,targetId:string,details:object) {
+  private async audit(actorId:string,action:string,targetType:string,targetId:string,details:Prisma.InputJsonValue) {
     return this.prisma.auditEvent.create({data:{actorId,action,targetType,targetId,details}});
   }
 }
