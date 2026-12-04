@@ -8,7 +8,7 @@ import { LoginDto, RegisterDto } from './dto';
 import { PublicUser } from './auth.types';
 
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const publicUserSelect = { id: true, email: true, username: true, displayName: true, avatarUrl: true, bio: true, createdAt: true } as const;
+const publicUserSelect = { id: true, email: true, username: true, displayName: true, avatarUrl: true, bio: true, role: true, createdAt: true } as const;
 
 @Injectable()
 export class AuthService {
@@ -40,7 +40,7 @@ export class AuthService {
     if (user.isSuspended) throw new UnauthorizedException('This account has been suspended.');
     return this.createSession({
       id: user.id, email: user.email, username: user.username, displayName: user.displayName,
-      avatarUrl: user.avatarUrl, bio: user.bio, createdAt: user.createdAt,
+      avatarUrl: user.avatarUrl, bio: user.bio, role: user.role, createdAt: user.createdAt,
     });
   }
 
@@ -65,7 +65,7 @@ export class AuthService {
     const user: PublicUser = {
       id: existing.user.id, email: existing.user.email, username: existing.user.username,
       displayName: existing.user.displayName, avatarUrl: existing.user.avatarUrl,
-      bio: existing.user.bio, createdAt: existing.user.createdAt,
+      bio: existing.user.bio, role: existing.user.role, createdAt: existing.user.createdAt,
     };
     return { accessToken: await this.createAccessToken(user), refreshToken: nextRefreshToken, user };
   }
