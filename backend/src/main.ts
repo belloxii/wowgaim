@@ -7,6 +7,21 @@ import { AppModule } from './app.module';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api/v1');
+  // Lightweight per-process protection; use a shared Redis store before horizontal scaling.
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+  app.use((request: any, response: any, next: () => void) => {
+    const now = Date.now();
+    const route = request.path ?? request.url ?? '/';
+    const authRoute = route.includes('/auth/login') || route.includes('/auth/register') || route.includes('/auth/refresh');
+    const key = String(request.ip ?? request.socket?.remoteAddress ?? 'unknown') + ':' + (authRoute ? route : 'api');
+    const limit = authRoute ? 10 : 120;
+    let bucket = buckets.get(key);
+    if (!bucket || bucket.resetAt <= now) { bucket = { count: 0, resetAt: now + 60_000 }; buckets.set(key, bucket); }
+    bucket.count += 1;
+    if (bucket.count > limit) { response.setHeader('Retry-After', Math.ceil((bucket.resetAt - now) / 1000)); response.status(429).json({ statusCode: 429, message: 'Too many requests. Please try again shortly.' }); return; }
+    if (buckets.size > 10_000) for (const [entry, value] of buckets) if (value.resetAt <= now) buckets.delete(entry);
+    next();
+  });
   app.use(cookieParser());
   app.enableCors({ origin: (process.env.FRONTEND_URL ?? 'http://localhost:3000').split(','), credentials: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
