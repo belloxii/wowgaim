@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 export interface UserProfile {
   id: string; email: string; username: string; displayName: string;
-  avatarUrl: string | null; bio: string | null; createdAt: string;
+  avatarUrl: string | null; bio: string | null; role?: 'USER'|'ADMIN'; createdAt: string;
 }
 interface AuthContextValue {
   user: UserProfile | null; accessToken: string | null; loading: boolean;
