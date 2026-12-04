@@ -9,10 +9,11 @@ describe('AdminService', () => {
     contentReport: { findUnique: jest.fn(), update: jest.fn() },
     auditEvent: { create: jest.fn(), findMany: jest.fn() },
   };
+  const live = { disconnectUser: jest.fn(), disconnectGame: jest.fn() };
   let service: AdminService;
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new AdminService(prisma);
+    service = new AdminService(prisma, live as any);
     prisma.auditEvent.create.mockResolvedValue({ id: 'audit-1' });
   });
 
@@ -28,6 +29,7 @@ describe('AdminService', () => {
     prisma.session.updateMany.mockResolvedValue({ count: 2 });
     const result = await service.suspendUser({ userId: 'admin-1', email: 'a@b.co' }, 'user-1', 'policy violation');
     expect(result).toEqual({ suspended: true });
+    expect(live.disconnectUser).toHaveBeenCalledWith('user-1');
     expect(prisma.session.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { userId: 'user-1', revokedAt: null },
     }));
