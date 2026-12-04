@@ -70,3 +70,18 @@ All endpoints require an access token.
 - Creator/host commands require ownership or host authorization.
 - Inputs are validated at the API boundary; unknown properties are rejected.
 - Client-provided scores, correctness and authoritative timestamps are never trusted.
+
+ 
+## Phase 9 — Moderation and administration
+
+All administration endpoints require a valid access token and a database-confirmed ADMIN role. A hidden frontend link is not an authorization boundary.
+
+- `GET /admin/overview` — platform user, game and report counts.
+- `GET /admin/reports?status=OPEN|REVIEWING|RESOLVED|DISMISSED` — oldest-first report queue (up to 100).
+- `PATCH /admin/reports/:id` — update report status.
+- `POST /admin/users/:id/suspend` — suspend a non-admin account, record reason and revoke its refresh sessions.
+- `POST /admin/users/:id/reinstate` — reinstate a suspended account.
+- `POST /admin/games/:id/suspend` — suspend a published game.
+- `GET /admin/audit` — latest 100 privileged moderation events.
+
+Report creation validates that the target exists and prevents duplicate open reports by the same reporter. Suspended accounts cannot sign in, refresh or use access tokens. Baseline API limits are 10 requests/minute per IP and route for login/register/refresh, and 120 requests/minute per IP for other API traffic. The initial limiter is process-local; production horizontal scaling requires a shared Redis-backed store.
