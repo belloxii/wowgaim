@@ -7,6 +7,8 @@ import { AppModule } from './app.module';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api/v1');
+  const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+  if (Number.isInteger(trustedProxyHops) && trustedProxyHops > 0) app.set('trust proxy', trustedProxyHops);
   // Lightweight per-process protection; use a shared Redis store before horizontal scaling.
   const buckets = new Map<string, { count: number; resetAt: number }>();
   app.use((request: { path?: string; url?: string; ip?: string; socket?: { remoteAddress?: string } }, response: { setHeader: (name: string, value: string) => void; status: (code: number) => { json: (body: unknown) => void } }, next: () => void) => {
