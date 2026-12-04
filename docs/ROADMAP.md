@@ -35,7 +35,7 @@
 **Status: Implemented; CI verification pending.** Persistent in-app notification inbox with unread counts, mark-one/read-all actions and activity notifications for follows, first-time likes, game comments, community joins and community game shares. Unified authenticated search returns public creator profiles, published games and communities. Search and notification screens are integrated into the app shell.
 
 ## Phase 9 — Moderation and hardening
-Reporting, admin workflows, rate limits, audit events and security hardening.
+**Status: Implemented; CI verification pending.** Admin-only report queue and review actions, user suspension/reinstatement with session revocation, game suspension, database-backed administrator authorization, report target validation and duplicate-report prevention, audit events, suspended-account access/refresh blocking, and baseline API rate limits. The rate limiter is per-process and must move to a shared store before horizontal scaling.
 
 ## Phase 10 — Launch readiness
 Deployment, observability, accessibility, load testing, operational runbooks and release verification.
