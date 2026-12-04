@@ -72,6 +72,14 @@ export class SocialService {
  }
  async report(user:AuthenticatedUser,dto:{targetType:'USER'|'GAME'|'COMMENT'|'COMMUNITY';targetId:string;reason:string;details?:string}) {
   if(dto.details&&dto.details.length>1000) throw new BadRequestException('Report details are too long.');
+  if(dto.targetId===user.userId && dto.targetType==='USER') throw new BadRequestException('You cannot report your own account.');
+  const exists = dto.targetType==='USER' ? await this.prisma.user.findUnique({where:{id:dto.targetId},select:{id:true}})
+    : dto.targetType==='GAME' ? await this.prisma.game.findUnique({where:{id:dto.targetId},select:{id:true}})
+    : dto.targetType==='COMMENT' ? await this.prisma.gameComment.findUnique({where:{id:dto.targetId},select:{id:true}})
+    : await this.prisma.community.findUnique({where:{id:dto.targetId},select:{id:true}});
+  if(!exists) throw new NotFoundException('The content you are trying to report was not found.');
+  const duplicate=await this.prisma.contentReport.findFirst({where:{reporterId:user.userId,targetType:dto.targetType,targetId:dto.targetId,status:{in:['OPEN','REVIEWING']}} ,select:{id:true}});
+  if(duplicate) throw new BadRequestException('You already have an open report for this content.');
   return this.prisma.contentReport.create({data:{reporterId:user.userId,targetType:dto.targetType,targetId:dto.targetId,reason:dto.reason.trim(),details:dto.details?.trim()||null},select:{id:true,status:true,createdAt:true}});
  }
 }
